@@ -13,6 +13,8 @@ globalThis.words={
   stopped:['已停止','Parado','Stopped'],
   empty:['本月未发现符合条件的日期','Nenhuma data compatível neste mês','No matching date in this month'],
   noTime:['当天没有符合条件的时段','Sem horário compatível neste dia','No suitable time on this day'],
+  withdrawn:['该日期复查时已不可选，继续监控','Data indisponível na segunda consulta. Monitorando','Date unavailable on recheck. Still watching'],
+  operation:['官网预约类型与授权不符，请核对首次预约或改约','Confira se é agendamento ou reagendamento','Check new booking vs. rescheduling on PF'],
   found:['发现候选日期，时段尚未确认','Data encontrada. Confira os horários','Possible date. Check times'],
   login:['需要重新登录','Entre novamente','Sign in again'],
   challenge:['请在官网完成人机验证','Complete a verificação no site','Complete verification on PF'],

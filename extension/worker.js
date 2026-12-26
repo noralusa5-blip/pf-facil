@@ -37,10 +37,27 @@ async function notify(job,event){
   const title='PF Fácil · '+(job.c?PF.units[job.c.unit]:'SP');
   const message=say(event,job.lang);
   const {phone}=await local.get('phone');
-  const desktop=chrome.notifications.create('agenda',{type:'basic',iconUrl:'icon128.png',title,
+  const found=event==='found';
+  const seen=found && job.seen[job.key];
+  const mobile=phoneOK(phone);
+  const sent=mobile && seen?.phone===true && seen.target===phone.version;
+  if(seen?.desktop && (!mobile || sent))return;
+  const desktop=seen?.desktop || chrome.notifications.create('agenda',{type:'basic',iconUrl:'icon128.png',title,
     message:message+(job.slot?' · '+job.slot.date+' '+job.slot.time:job.dates?.length && event==='found'?' · '+job.dates.slice(0,3).join(', '):''),requireInteraction:true}).catch(()=>null);
-  const ok=phoneOK(phone)?await push(phone,event,job.lang):null;
-  await local.set({delivery:{event,at:Date.now(),phone:ok,desktop:!!await desktop}});
+  const ok=mobile?(sent || await push(phone,event,job.lang)):null;
+  const delivery={event,at:Date.now(),phone:ok,desktop:!!await desktop};
+  // Network waits stay outside the task queue. A late result must not replace
+  // a new run, undo a stop, or mark a different phone destination as notified.
+  await queue(async()=>{
+    const current=await get();
+    if(current.id!==job.id || current.turn!==job.turn || current.state!==job.state)return;
+    const target=(await local.get('phone')).phone;
+    if(target?.version!==phone?.version || target?.type!==phone?.type || target?.key!==phone?.key)return;
+    if(found){
+      current.seen[job.key]={dates:job.dates.join(),desktop:delivery.desktop,phone:ok,target:phone?.version};
+      await local.set({job:current,delivery});
+    }else await local.set({delivery});
+  });
 }
 async function save(j){
   await local.set({job:j});
@@ -64,7 +81,8 @@ async function end(j,state,reason){
 }
 async function arm(j){
   if(j.c.awake)chrome.power.requestKeepAwake('system');
-  await chrome.alarms.create('guard',{periodInMinutes:1});
+  const guard=await chrome.alarms.get('guard');
+  if(guard?.periodInMinutes!==1)await chrome.alarms.create('guard',{periodInMinutes:1});
 }
 async function pulse(){
   const j=await get();
@@ -97,12 +115,12 @@ async function finish(old,result){
   if(j.skip)j.tried=[...j.tried.filter(d=>d!==j.skip),j.skip].slice(-365);
   if(result.dates?.length && result.dates.every(d=>PF.eligible(j.c,d))){
     j.dates=result.dates;
-    if(j.seen[j.key]!==j.dates.join()){
-      j.seen[j.key]=j.dates.join();
-      void notify(j,'found');
-    }
+    if(j.seen[j.key]?.dates!==j.dates.join())delete j.seen[j.key];
   }else{delete j.seen[j.key];j.dates=[]}
   await save(j);
+  // Only a fresh observation of the same dates can retry a failed channel.
+  // A delivery failure never re-runs a booking or a confirmation.
+  if(j.dates.length)void notify(j,'found');
 }
 async function permit(m,s){
   const j=await get();
@@ -118,7 +136,9 @@ async function permit(m,s){
   j.state=m.op;await save(j);
   return {ok:true};
 }
+let phoneRequest=0;
 async function control(m){
+  const request=(m.op==='test'||m.op==='removePhone')?++phoneRequest:null;
   const j=await get();
   if(m.op==='stop'){await end(j,locked(j)?stopState(j):'stopped','stopped');return {}}
   if(m.op==='unlock' && locked(j)&&!active(j)&&m.id===j.id){
@@ -135,8 +155,12 @@ async function control(m){
   if(m.op==='test'){
     if(!phoneOK(m.phone))return {error:'phoneError'};
     const ok=await push(m.phone,'test',m.lang);
-    if(ok){await local.set({phone:m.phone});await local.remove('delivery')}
-    return {info:ok?'sent':'phoneError'};
+    if(ok)await queue(async()=>{
+      if(request!==phoneRequest)return;
+      await local.set({phone:{...m.phone,version:crypto.randomUUID()}});
+      await local.remove('delivery');
+    });
+    return {info:ok && request===phoneRequest?'sent':'phoneError'};
   }
   if(m.op==='removePhone'){await local.remove(['phone','delivery']);return {}}
   if(!['start','inspect'].includes(m.op))return {error:'changed'};

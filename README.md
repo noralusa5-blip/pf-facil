@@ -2,7 +2,9 @@
 
 [中文使用说明](使用说明.md) · [Testes e limitações](VERIFICATION.md)
 
-Extensão independente para o calendário **em português** da Polícia Federal, para registro após publicação no DOU em São Paulo (DELEMIG ou PAESTP). Não é um serviço do governo. A versão 0.1.0 é experimental e foi testada em páginas simuladas. A compatibilidade com o portal autenticado ainda precisa de validação.
+Extensão independente para o calendário **em português** da Polícia Federal, para registro após publicação no DOU em São Paulo (DELEMIG ou PAESTP). Não é um serviço do governo. A versão 0.1.1 é experimental e foi testada em páginas simuladas. A compatibilidade com o portal autenticado ainda precisa de validação.
+
+Na versão 0.1.1, a unidade é conferida no cartão antes da escolha de horário e na linha do posto antes do envio. Se o botão do portal indicar uma operação diferente da autorizada, a extensão para. Se um canal falhar ao avisar sobre datas, a extensão tenta esse canal de novo somente quando as datas forem observadas novamente. Isso não repete o envio de uma reserva.
 
 ## Instalação local
 

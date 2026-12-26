@@ -5,9 +5,10 @@
 <div class="agenda-calendar-month">
 <div class="top"><button ptooltip="Anterior">‹</button><button class="labelButtonMonth"></button><button ptooltip="Seguinte">›</button></div>
 <div class="grid-table"></div></div>
-<div class="pt-4"><strong></strong></div>
-<div class="grid-horario"></div>
-<button class="button-salvar" type="button" disabled>Agendar</button>
+<div class="pt-4"><div class="center"><span>Data selecionada: <strong></strong></span></div></div>
+<div class="horarios grid-horario"></div>
+<div class="cardUnidade" hidden><span><strong></strong></span></div>
+<button class="button-salvar" type="button" disabled hidden>Agendar</button>
 <div id="modal"></div>
 </horario>
 <script>
@@ -17,11 +18,14 @@ const target=param.get('date'),change=param.get('reagendamento')==='true';
 const unit=param.get('unit')||'124';
 $('#office').selectedIndex=unit==='550'?1:0;
 const name=$('#office').selectedOptions[0].textContent;
+if(scenario==='preset'){
+  document.querySelectorAll('select').forEach(e=>e.remove());
+}
 const api='/agenda-publico-rest/api/data-bloqueada/';
 const calls=window.calls={month:0,day:0,hold:0,submit:0};
 let current=new Date(target.slice(0,7)+'-01T12:00Z');
 const button=$('.button-salvar');
-button.innerText=change?'Reagendar':'Agendar';
+button.innerText=change||scenario==='modeMismatch'?'Reagendar':'Agendar';
 async function month(delta){
   current.setUTCMonth(current.getUTCMonth()+delta);
   const m=current.getUTCMonth(),y=current.getUTCFullYear();
@@ -31,7 +35,8 @@ async function month(delta){
   await r.text();
   $('.labelButtonMonth').textContent=current.toLocaleString('pt-BR',{month:'long',timeZone:'UTC'});
   const table=$('.grid-table');
-  $('.grid-horario').replaceChildren();button.disabled=true;
+  $('.grid-horario').replaceChildren();button.disabled=true;button.hidden=true;
+  $('.cardUnidade').hidden=true;
   table.innerHTML='<div class="week">Seg.</div>'+'<div class="day space"></div>'.repeat((current.getUTCDay()+6)%7);
   for(let i=1;i<=new Date(Date.UTC(y,m+1,0)).getUTCDate();i++){
     const d=current.toISOString().slice(0,7)+'-'+String(i).padStart(2,'0');
@@ -41,7 +46,14 @@ async function month(delta){
     table.append(cell);
     cell.onclick=async()=>{
       calls.day++;
+      // The archived portal rechecks the month before opening the time list.
+      ++calls.month;
+      await (await fetch(api+'mes-ano/'+(m+1)+'/'+y+'/'+unit+'/'+service+'?fixture=again')).text();
+      if(scenario==='gone'){cell.classList.add('inactive');return}
       cell.classList.add('active');
+      button.hidden=false;
+      $('.cardUnidade').hidden=false;
+      $('.cardUnidade strong').textContent=scenario==='wrongCard'?'PAESTP/DELEMIG/DREX/SR/PF/SP':name;
       $('.pt-4 strong').textContent=d.split('-').reverse().join('/');
       const response=await fetch(api+'horarios-dia/'+unit+'/7/'+d);
       await response.text();
@@ -50,6 +62,7 @@ async function month(delta){
         input.setAttribute('formcontrolname','agenda');
         input.type='radio';input.name='agenda';input.id=t;input.className='horario';input.style.display='none';
         input.disabled=t==='09:15'||scenario==='noTime';
+        if(scenario==='occupied'&&t==='11:00')input.checked=true;
         label.htmlFor=t;label.textContent=t;
         input.onclick=()=>{calls.hold++;button.disabled=false;calls.time=t};
         $('.grid-horario').append(input,label);
@@ -63,7 +76,9 @@ button.onclick=()=>{
  const service=scenario==='wrongReview'?'Registro de visto':'Registro com base em publicação em DOU';
  const place=scenario==='wrongUnit'?'PAESTP/DELEMIG/DREX/SR/PF/SP':name;
  const date=scenario==='wrongDate'?'01/01/2000':$('.pt-4 strong').textContent;
- modal.innerHTML='<div class="ui-dialog" role="dialog"><p><strong>'+service+'</strong></p><p><em class="fa-calendar"></em><strong>'+date+'</strong></p><p><em class="fa-clock-o"></em><strong>'+calls.time.replace(":","h")+'</strong></p><span><em class="fa-map-marker"></em>'+place+'</span><button>Cancelar</button><button class="btn btn-primary" type="button">Confirmar</button></div>';
+ const locationBlock='<span><em class="fa fa-map-marker"></em><strong>Posto:</strong></span><br>'+
+   '<span>'+(scenario==='noPlace'?'':place)+'</span><br><span>Endereço: '+name+'</span>';
+ modal.innerHTML='<div class="ui-dialog" role="dialog"><p><strong>'+service+'</strong></p><p><em class="fa fa-calendar"></em><strong>'+date+'</strong></p><p><em class="fa fa-clock-o"></em><strong>'+calls.time.replace(":","h")+'</strong></p>'+locationBlock+'<button>Cancelar</button><button class="btn btn-primary" type="button">Confirmar</button></div>';
  $('.btn-primary').onclick=()=>{
    calls.submit++;
    if(scenario==='hang')return;

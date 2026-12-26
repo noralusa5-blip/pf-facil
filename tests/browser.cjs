@@ -46,7 +46,9 @@ async function setup(scenario,mode,change=true,unit=124){
     await panel.locator('body').screenshot({path:process.env.PF_PREVIEW});
     await page.bringToFront();
   }
+  const prior=(await job())?.id;
   await press('#go');
+  await poll(job,j=>!!j?.id&&j.id!==prior);
 }
 async function test(scenario,mode,state,change=true,unit=124){
   await setup(scenario,mode,change,unit);
@@ -54,17 +56,19 @@ async function test(scenario,mode,state,change=true,unit=124){
   const calls=await readCalls();
   if(['receipt','uncertain'].includes(state))assert.equal(calls.submit,1);
   else assert.equal(calls.submit,0);
-  if(mode==='alert'||scenario==='noTime'||scenario==='empty')assert.equal(calls.hold,0);
+  if(mode==='alert'||state==='paused'||['noTime','empty','gone'].includes(scenario))assert.equal(calls.hold,0);
   else {assert.equal(calls.hold,1);assert.equal(calls.time,'10:20')}
   if(mode==='alert')assert.equal(calls.day,0);
   if(state==='watch'){
-    assert.equal(j.note,scenario==='empty'?'empty':scenario==='noTime'?'noTime':'found');
+    assert.equal(j.note,scenario==='empty'?'empty':scenario==='gone'?'withdrawn':scenario==='noTime'?'noTime':'found');
     if(scenario==='empty'||scenario==='noTime'){
       await sw.evaluate(async()=>{const j=await get();j.next=Date.now();await save(j);await pulse()});
       await poll(job,j=>j?.count===2);
-      assert.equal((await readCalls()).month,3);
+      assert.equal((await readCalls()).month,scenario==='noTime'?5:3);
     }
     await op('stop');
+  }else if(state==='paused'){
+    assert.equal(j.reason,{wrongCard:'service',modeMismatch:'operation',occupied:'changed'}[scenario]);
   }else{
     assert.equal((await op('start')).error,'locked');
     await op('unlock',{id:j.id});
@@ -89,6 +93,35 @@ async function main(){
   await panel.goto(new URL(sw.url()).origin==='null'?sw.url().replace('worker.js','panel.html'):new URL('panel.html',sw.url()).href);
   await panel.waitForFunction(()=>document.querySelectorAll('#days span').length===7);
   await panel.selectOption('#lang','zh');
+  if(process.env.PF_ALARM_TEST==='1'){
+    await setup('empty','alert');
+    const initial=await poll(job,j=>j?.state==='watch'&&j.count===1);
+    assert.equal(initial.next-initial.last,900000);
+    const url=panel.url();
+    await panel.evaluate(async()=>{
+      const {job}=await chrome.storage.local.get('job');
+      // Shorten the wait but leave the installed minute alarm and worker alone.
+      job.next=Date.now()+15000;
+      await chrome.storage.local.set({job});
+    });
+    await panel.close();
+    const background=await ctx.newPage();
+    const start=Date.now();
+    await poll(readCalls,c=>c.month>=3,95000);
+    assert.ok(Date.now()-start>=14000);
+    panel=await ctx.newPage();
+    await panel.goto(url);
+    const next=await poll(()=>panel.evaluate(async()=>(await chrome.storage.local.get('job')).job),j=>j?.count===2);
+    assert.equal(next.state,'watch');
+    assert.equal(next.id,initial.id);
+    assert.equal(next.next-next.last,900000);
+    assert.equal((await readCalls()).day,0);
+    await op('stop');
+    assert.equal(await panel.evaluate(async()=>!!await chrome.alarms.get('guard')),false);
+    console.log('PASS Edge alarm with panel closed and calendar in background',Date.now()-start,'ms');
+    await background.close();
+    return;
+  }
   await panel.click('summary');
   await panel.selectOption('#type','ntfy');
   assert.ok(await panel.evaluate(()=>document.querySelector('#qr').width>=100 && document.querySelector('#key').value.length===36));
@@ -126,6 +159,12 @@ async function main(){
   await test('happy','assist','review');
   await test('happy','auto','receipt');
   await test('happy','auto','receipt',false,550);
+  await test('preset','auto','receipt',true,550);
+  await test('modeMismatch','auto','paused',false);
+  await test('wrongCard','auto','paused');
+  await test('occupied','auto','paused');
+  await test('gone','auto','watch');
+  await test('noPlace','auto','held');
   await test('wrongDate','auto','held');
   await test('wrongUnit','auto','held');
   await test('wrongReview','auto','held');

@@ -11,7 +11,7 @@
   function requireOK(value,code='changed'){if(!value)throw Error(code);return value}
   const dialogs=()=>all('.ui-dialog,.p-dialog,[role=dialog],[role=alertdialog]').filter((e,i,list)=>!list.some(p=>p!==e && p.contains(e)));
   const br=d=>d.split('-').reverse().join('/');
-  const slotText=t=>norm(t).replace(/^(\d\d)h(\d\d)$/,'$1:$2');
+  const slotText=t=>norm(t).replace(/^(\d{1,2})[h:](\d\d)$/,(_,h,m)=>pad(h)+':'+m);
   const statusCode=s=>s===429?'limit':[401,403].includes(s)?'restricted':s>=400?'failure':'';
   let latest,dayProof,issue,run=null;
   // Only retain month/day, service, branch and response metadata. Never copy the query string.
@@ -41,11 +41,18 @@
     return '';
   }
   function branch(){
-    const labels=all('select,.ui-dropdown-label,.p-dropdown-label,.p-select-label').map(e=>
+    const controls=all('horario select,horario .ui-dropdown-label,horario .p-dropdown-label,horario .p-select-label');
+    const labels=controls.map(e=>
       e.tagName==='SELECT'?e.selectedOptions[0]?.textContent:e.innerText);
     const codes=labels.map(unitOf).filter(Boolean);
-    return codes.length===1?codes[0]:0;
+    if(controls.length)return codes.length===1?codes[0]:0;
+    // Single-office applications hide the entire unit picker. Require a
+    // successful, recognized calendar response and recheck the office card.
+    if(document.querySelector('horario #unidadeAtendimento') || !latest?.ok ||
+       latest.service!==7 || !Object.hasOwn(PF.units,latest.unit))return 0;
+    return latest.unit;
   }
+  const selectedTime=()=>all('horario .grid-horario').some(el=>el.querySelector('input:checked'));
   function grid(){
     const root=one('horario .agenda-calendar-month');
     if(!root)return;
@@ -67,7 +74,7 @@
     if(reason)return {reason};
     if(change===null||!unit||!g||busy()||dialogs().length)return {reason:'calendar'};
     if(latest && (latest.unit!==unit||latest.service!==7))return {reason:'service'};
-    if(all('horario .grid-horario input:checked').length || g.cells.some(e=>e.matches('.active')))return {reason:'selected'};
+    if(selectedTime() || g.cells.some(e=>e.matches('.active')))return {reason:'selected'};
     return {unit,change,key:g.key,doc};
   }
   function check(r,modal=false){
@@ -142,8 +149,17 @@
   }
   const free=s=>enabled(s.label) && !s.input.matches(':disabled,.blocked,[aria-disabled=true]');
   function actionButton(c,requireEnabled=true){
-    const buttons=all('horario button.button-salvar[type=button]').filter(b=>norm(b.innerText)===(c.change?'reagendar':'agendar'));
-    return buttons.length===1&&(!requireEnabled||enabled(buttons[0]))?buttons[0]:null;
+    const button=one('horario button.button-salvar[type=button]');
+    return button && norm(button.innerText)===(c.change?'reagendar':'agendar') &&
+      (!requireEnabled||enabled(button))?button:null;
+  }
+  function beforeReserve(r,date,match,start){
+    check(r);
+    requireOK(!busy() && proof(r,dayProof,date,start) && !selectedTime() &&
+      slotList(date)?.some(x=>x.input===match.input&&x.label===match.label&&x.time===match.time&&free(x)));
+    requireOK(actionButton(r.c,false),'operation');
+    const office=one('horario .cardUnidade > span:first-child > strong');
+    requireOK(office && unitOf(office.innerText)===r.c.unit,'service');
   }
   function review(r,slot){
     const ds=dialogs();
@@ -152,11 +168,17 @@
     const d=ds[0];
     const date=one('.fa-calendar',d)?.parentElement.querySelector('strong');
     const time=one('.fa-clock-o',d)?.parentElement.querySelector('strong');
-    const branchName=one('.fa-map-marker',d)?.parentElement;
+    // The pin is in the caption. Only the next line is the office name.
+    // Never infer it from the address or by searching the whole dialog.
+    const caption=one('.fa-map-marker',d)?.parentElement;
+    const brk=caption?.nextElementSibling;
+    const branchName=brk?.nextElementSibling;
     const btn=one('button.btn.btn-primary[type=button]',d);
     requireOK(enabled(btn) && norm(btn.innerText)==='confirmar' && !all('.error',d).length &&
       date?.innerText.trim()===br(slot.date) && slotText(time?.innerText)===slot.time &&
-      unitOf(branchName?.innerText)===r.c.unit && all('strong',d).some(e=>PF.isDOU(e.innerText)) &&
+      caption?.matches('span') && brk?.matches('br') && branchName?.matches('span') &&
+      visible(branchName) && unitOf(branchName.innerText)===r.c.unit &&
+      all('strong',d).filter(e=>PF.isDOU(e.innerText)).length===1 &&
       !/cancelar (o |seu )?agendamento|excluir|desmarcar/.test(norm(d.innerText)), 'review');
     return btn;
   }
@@ -171,13 +193,23 @@
       g.open.includes(date) && PF.eligible(r.c,date));
     const start=performance.now();
     g.cells[+date.slice(-2)-1].click();
-    const slots=await until(r,()=>proof(r,dayProof,date,start)&&slotList(date));
+    const slots=await until(r,()=>{
+      // PF can withdraw the day while refreshing the month after the click.
+      if(proof(r,latest,g.key,start)){
+        const fresh=grid();
+        if(fresh?.key===g.key && fresh.cells[+date.slice(-2)-1].matches('.inactive') &&
+           !selectedTime() && !fresh.cells.some(e=>e.matches('.active')))return 'withdrawn';
+      }
+      return proof(r,dayProof,date,start)&&slotList(date);
+    });
+    if(slots==='withdrawn')return {state:'watch',note:'withdrawn',key:g.key};
     const match=slots.filter(x=>free(x) && x.time>=r.c.min && x.time<=r.c.max)
       .sort((a,b)=>a.time.localeCompare(b.time))[0];
     if(!match)return {state:'watch',note:'noTime',key:g.key,skip:date};
     const slot={unit:r.c.unit,date,time:match.time};
+    beforeReserve(r,date,match,start);
     await permit(r,'reserve',slot);
-    requireOK(!busy() && actionButton(r.c,false) && proof(r,dayProof,date,start) && slotList(date)?.some(x=>x.input===match.input&&x.time===slot.time&&free(x)),'changed');
+    beforeReserve(r,date,match,start);
     match.label.click();
     const button=await until(r,()=>match.input.checked && actionButton(r.c));
     button.click();
@@ -199,7 +231,7 @@
   async function tick(r){
     requireOK(r.url===armedUrl && r.anchor===one('horario .agenda-calendar-month'),'changed');
     const info=inspect();
-    if(info.reason && !(info.reason==='selected'&&r.skip && !all('horario .grid-horario input:checked').length &&
+    if(info.reason && !(info.reason==='selected'&&r.skip && !selectedTime() &&
        all('horario .pt-4 strong,horario .center strong').some(e=>e.innerText.trim()===br(r.skip))))throw Error(info.reason);
     check(r);
     const g=await refresh(r);
