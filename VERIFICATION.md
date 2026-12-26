@@ -1,6 +1,8 @@
 # Verification · 0.1.3 preview
 
-For this public preview we checked both ZIPs against the distribution files and reran the Node tests and both offline Edge suites on 2026-12-26. Each ZIP has 15 files including the project license and a Chinese user guide. Version 0.1.3 clarifies optional mobile data sharing and updates the packaging. The monitoring and booking scripts are unchanged from 0.1.2. Details of the earlier archived-component, clock and phone simulations follow. No live appointment or real phone delivery was verified.
+**Live use.** A user of the alerts-only edition reported that after receiving an alert, they manually booked an appointment on the PF portal for a date in the very near future. The report did not specify a build or notification channel. **Automatic booking has only been tested offline.**
+
+For this public preview we checked both ZIPs against the distribution files and reran the Node tests and both offline Edge suites on 2026-12-26. Each ZIP has 15 files including the project license and a Chinese user guide. Version 0.1.3 clarifies optional mobile data sharing and updates the packaging. The monitoring and booking scripts are unchanged from 0.1.2. These checks used simulated data and did not test a live booking or actual phone delivery.
 
 ## Alerts edition
 
@@ -71,6 +73,6 @@ Two local notification tests intercepted worker requests and forwarded the bodie
 
 ## Boundaries
 
-No production bundle is included. Live access during earlier development stopped at the official human verification screen. No real applicant, date selection, hold or submission was used. Session loss was simulated by clearing extension session storage. Physical phone alerts, full browser restarts, OS sleep, multi-hour reliability and live portal compatibility have not been confirmed.
+No production bundle is included. Live access during earlier development stopped at the official human verification screen. The development tests used no real applicant, date selection, hold or submission. Session loss was simulated by clearing extension session storage. These tests did not verify physical phone alerts, full browser restarts, OS sleep, multi-hour reliability or live portal compatibility.
 
 A transition to the email dialog is recorded as a review step. It is not proof of a confirmed appointment. No unattended retry is issued after a possible reservation or submission. Verify the actual receipt and appointment directly with PF. For live acceptance use alert-only mode first and compare the selected office, service, displayed month and candidate dates with the portal. Only use assisted or automatic mode for an intended real appointment under applicable service rules.

@@ -4,18 +4,18 @@
 
 Extensão independente para Chrome e Edge. Acompanha o calendário em português da Polícia Federal para registro após publicação no DOU, nas unidades DELEMIG e PAESTP de São Paulo. Não é um serviço do governo.
 
-**Prévia 0.1.3** · Testada com dados fictícios. Ainda não confirmamos o funcionamento no portal autenticado nem o recebimento em celulares reais. Para começar, recomendamos a edição de avisos.
+**Prévia 0.1.3** · Para começar, recomendamos a edição **Só avisos**. 首次使用建议选**仅提醒版**。
 
 ## Downloads · 下载安装包
 
-| Edição · 版本 | O que faz · 功能 |
-| --- | --- |
-| [Só avisos · 仅提醒版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.1.3/PF-Facil-Alerts-0.1.3.zip) | Avisa sobre datas. Você escolhe o horário e confirma. 只翻月查看日期，不占号、不提交。 |
-| [Completa · 完整版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.1.3/PF-Facil-0.1.3.zip) | Inclui seleção assistida e envio automático opcional. 包含辅助选时与实验性自动预约，改约可能替换原预约。 |
+| Edição · 版本 | O que faz · 功能 | Uso real · 实测情况 |
+| --- | --- | --- |
+| [Só avisos · 仅提醒版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.1.3/PF-Facil-Alerts-0.1.3.zip) | Avisa sobre datas. Você escolhe o horário e confirma. 只提醒，不占号、不提交。 | Um usuário relatou que recebeu o aviso e conseguiu agendar manualmente uma vaga para uma data bem próxima. **已有人实测成功**，收到提醒后，自己在官网约到了很早的号。 |
+| [Completa · 完整版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.1.3/PF-Facil-0.1.3.zip) | Inclui seleção assistida e envio automático opcional. 包含辅助选时和自动预约，改约可能替换原预约。 | O agendamento automático só foi testado em simulações locais. **全自动预约还没在官网实跑过**，只做过离线模拟测试。 |
 
 Use uma edição por vez. Os arquivos “Source code” contêm o projeto inteiro. Escolha um dos ZIPs acima para instalar.
 
-**非官方试用版**，适用圣保罗 DELEMIG、PAESTP 的葡语 DOU 登记日历。只做过离线模拟测试，尚未验证登录后的官网流程和手机实际送达。首次使用建议下载仅提醒版，同一页只开一个版本。请勿在公开反馈中贴出申请资料、频道名、推送二维码或密钥。
+**非官方试用版**，适用圣保罗 DELEMIG、PAESTP 的葡语 DOU 登记日历。号源随时会变，收到提醒后请及时回官网确认。一次只启用一个版本。请勿在公开反馈中贴出申请资料、频道名、推送二维码或密钥。
 
 ## Instalação local
 
