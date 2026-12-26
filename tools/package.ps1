@@ -10,11 +10,16 @@ $out = Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 $zip = Join-Path $out "PF-Facil-$version.zip"
 $paths = $files | ForEach-Object {Join-Path $inputFolder $_}
+$paths += @('LICENSE','使用说明.md') | ForEach-Object {Join-Path $root $_}
 Compress-Archive -LiteralPath $paths -DestinationPath $zip -Force
 $test = Join-Path $out ('check-'+[Guid]::NewGuid().ToString('N'))
 Expand-Archive -LiteralPath $zip -DestinationPath $test
-foreach ($file in $files) {
-  if ((Get-FileHash -LiteralPath (Join-Path $test $file)).Hash -ne (Get-FileHash -LiteralPath (Join-Path $inputFolder $file)).Hash) {throw "Mismatch $file"}
+$expected = @($paths | ForEach-Object {Split-Path -Leaf $_})
+$actual = @(Get-ChildItem -LiteralPath $test -Force | Select-Object -ExpandProperty Name)
+if (Compare-Object $actual $expected) {throw 'Unexpected files in unpacked release'}
+foreach ($path in $paths) {
+  $file = Split-Path -Leaf $path
+  if ((Get-FileHash -LiteralPath (Join-Path $test $file)).Hash -ne (Get-FileHash -LiteralPath $path).Hash) {throw "Mismatch $file"}
 }
 (Get-FileHash -LiteralPath $zip).Hash + "  PF-Facil-$version.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
-Write-Output "Verified $($files.Length) files. Test folder: $test"
+Write-Output "Verified $($paths.Length) files. Test folder: $test"

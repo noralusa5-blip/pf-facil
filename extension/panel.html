@@ -23,7 +23,7 @@
   <label class="check"><input id="awake" type="checkbox" checked><span data-t="监控时阻止自动睡眠，屏幕可关闭|Evitar suspensão por inatividade|Prevent idle sleep while watching"></span></label>
 </form>
 <details id="phoneBox"><summary data-t="手机提醒 · 可选|Avisos no celular · opcional|Phone alerts · optional"></summary>
-  <p data-t="仅发送通用提示。密钥保存在此浏览器本地。|Apenas avisos genéricos. Chave salva neste navegador.|Generic alerts only. Key stored in this browser."></p>
+  <p data-t="本机保存通知设置。测试或推送时，会把频道名发给 ntfy，或把设备密钥发给 Bark。消息不含申请号和日期。|A configuração fica neste navegador. Testes e avisos enviam o canal ao ntfy ou a chave do aparelho ao Bark, sem protocolo ou datas.|Settings are saved in this browser. Tests and alerts send the topic to ntfy or the device key to Bark. No application number or dates are sent."></p>
   <select id="type" aria-label="Push"><option value="none" data-t="仅电脑|Só computador|Desktop only"></option><option value="ntfy">ntfy · Android / iOS</option><option value="bark">Bark · iOS</option></select>
   <div id="phoneFields" hidden><p id="phoneHelp"></p><canvas id="qr" hidden></canvas>
     <input id="key" type="password" autocomplete="off" aria-label="Key / Topic" placeholder="Bark device key">

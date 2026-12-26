@@ -13,3 +13,5 @@ node_modules/
 !extension/icon*.png
 !alerts/icon*.png
 !docs/panel.png
+!docs/alerts-config.png
+!docs/alerts-watch.png
