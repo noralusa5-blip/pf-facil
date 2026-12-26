@@ -1,0 +1,24 @@
+*{box-sizing:border-box}body{margin:0;width:384px;background:#f7f8f4;color:#16362e;font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif}
+[hidden],p:empty{display:none!important}header,.row,.pair,.check,.modes,#days{display:flex;gap:9px;align-items:center}
+header{padding:12px 18px;background:white;border-bottom:1px solid #e3e8e3}header b{font-size:19px;letter-spacing:-.6px}header small{margin-right:auto}
+main{padding:12px 17px 0}section{background:#e0efe6;border-radius:14px;padding:11px 14px;margin-bottom:9px}
+section.warn{background:#fff0d9;color:#794018}strong{font-size:16px}.row{justify-content:space-between}
+p,small{font-size:12px;margin:4px 0;color:#526860}section p{color:inherit}button,select,input{font:inherit;color:inherit}
+button,select,summary,input[type=checkbox]{cursor:pointer}button{border:0;background:none;color:#06614d;font-weight:650;padding:4px}
+select,input:not([type=radio],[type=checkbox]){background:white;border:1px solid #ccd7cf;padding:6px;border-radius:8px;width:100%}
+#lang{width:auto;border:none;padding:2px}form>label,.pair label{display:block;flex:1;min-width:0;font-size:12px}
+.pair input,#current{font-size:14px!important;margin-top:3px;height:36px}.pair,#prior,#days,.modes,.check,details,#task{margin:9px 0}
+#days label,.modes label{flex:1;text-align:center;cursor:pointer;position:relative}#days input,.modes input{opacity:0;position:absolute;width:1px}
+#days span,.modes span{display:block;padding:6px 0;border-radius:8px;font-weight:550;background:#e8ede8;font-size:13px}
+#days :checked+span{background:#d1e8d8;color:#075645}.modes{gap:4px;background:#e8ede8;border-radius:10px;padding:3px}
+.modes :checked+span{background:white;box-shadow:0 1px 4px #1232;color:#06614d}.modes [value=auto]:checked+span, #error{color:#ac4316}
+input:focus-visible+span{outline:2px solid #006552}.check{align-items:flex-start;gap:7px;font-size:13px;cursor:pointer}.check input{accent-color:#006651;width:16px;height:16px;margin:2px 0;flex-shrink:0}
+details{border-block:1px solid #dce3db;padding:8px 0}summary{font-weight:600;font-size:13px}canvas{display:block;margin:8px auto;width:164px;image-rendering:pixelated}
+footer{background:#f7f8f4;position:sticky;bottom:0;text-align:center;padding:5px 0 9px;z-index:2}
+footer button{padding:10px;width:100%;border-radius:10px;background:#075545;color:white;margin-bottom:5px}
+footer button:disabled{opacity:.55;cursor:default}#stop,footer button.auto{background:#94401c}footer small{font-size:11px}
+#task{white-space:pre-line;line-height:1.8}#key{font:12px monospace}#phoneStatus{font-weight:600}
+header{padding-block:8px}main{padding-top:8px}section{padding-block:7px;margin-bottom:5px}
+.pair,#prior,#days,.modes,.check,details{margin-block:6px}
+.pair input,#current{height:32px}#days span,.modes span{padding-block:5px}
+details{padding-block:6px}footer{padding-block:3px 6px}footer button{padding:9px}

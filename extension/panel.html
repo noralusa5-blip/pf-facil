@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="UTF-8">
+<title>PF Fácil</title>
+<link rel="stylesheet" href="panel.css">
+<header><img src="icon48.png" width="32" height="32" alt=""><b>PF Fácil</b><small>SP · DOU</small>
+<select id="lang" aria-label="Idioma"><option value="zh">中文</option><option value="pt">PT</option><option value="en">EN</option></select></header>
+<main>
+<section id="status" aria-live="polite">
+  <div class="row"><strong id="head"></strong><button id="open" data-t="官网 ↗|Site da PF ↗|PF site ↗"></button></div>
+  <p id="sub"></p><p id="stats"></p><p id="delivery"></p>
+</section>
+<div id="task" hidden></div>
+<form id="config">
+  <div class="row"><b id="branch"></b><button type="button" id="refresh" data-t="重新识别|Detectar|Detect"></button></div>
+  <p id="guide" data-t="在葡语版官网进入 DOU 日历，选择圣保罗网点后再打开插件。|Abra o calendário DOU em português e escolha uma unidade de São Paulo.|Open the Portuguese DOU calendar and select a São Paulo office."></p>
+  <label id="prior" hidden><span data-t="现有预约日期 · 只改到更早日期|Data atual · só antecipar|Existing date · earlier only"></span><input id="current" type="date"></label>
+  <div class="pair"><label><span data-t="最早日期|A partir de|Earliest"></span><input id="start" type="date" required></label><label><span data-t="最晚日期|Até|Latest"></span><input id="end" type="date" required></label></div>
+  <div id="days"></div>
+  <div class="pair" id="times" hidden><label><span data-t="开始时间|Das|From"></span><input type="time" id="min" required></label><label><span data-t="结束时间|Até|Until"></span><input type="time" id="max" required></label></div>
+  <div class="modes"><label><input name="mode" type="radio" value="alert" checked><span data-t="仅提醒|Avisar|Alert"></span></label><label><input name="mode" type="radio" value="assist"><span data-t="辅助选时|Assistir|Assist"></span></label><label><input name="mode" type="radio" value="auto"><span data-t="自动约号|Automático|Auto-book"></span></label></div>
+  <p id="explain"></p>
+  <label class="check"><input id="awake" type="checkbox" checked><span data-t="监控时阻止自动睡眠，屏幕可关闭|Evitar suspensão por inatividade|Prevent idle sleep while watching"></span></label>
+</form>
+<details id="phoneBox"><summary data-t="手机提醒 · 可选|Avisos no celular · opcional|Phone alerts · optional"></summary>
+  <p data-t="仅发送通用提示。密钥保存在此浏览器本地。|Apenas avisos genéricos. Chave salva neste navegador.|Generic alerts only. Key stored in this browser."></p>
+  <select id="type" aria-label="Push"><option value="none" data-t="仅电脑|Só computador|Desktop only"></option><option value="ntfy">ntfy · Android / iOS</option><option value="bark">Bark · iOS</option></select>
+  <div id="phoneFields" hidden><p id="phoneHelp"></p><canvas id="qr" hidden></canvas>
+    <input id="key" type="password" autocomplete="off" aria-label="Key / Topic" placeholder="Bark device key">
+    <div class="row"><button id="test" data-t="测试并保存|Testar e salvar|Test & save"></button><button id="remove" data-t="清除|Remover|Remove"></button></div>
+  </div>
+  <p id="phoneStatus" role="status"></p>
+</details>
+<label class="check" id="acceptLine"><input id="accept" type="checkbox"><span id="scope"></span></label>
+<label class="check" id="unlockLine" hidden><input type="checkbox" id="verified"><span data-t="我已在官网核对最终预约和占位状态|Verifiquei a situação da reserva na PF|I checked my reservation on PF"></span></label>
+<footer><p id="error" role="alert"></p><button id="go" type="submit" form="config"></button>
+<button id="stop" hidden data-t="停止监控|Parar|Stop"></button><button id="unlock" hidden data-t="解除锁定|Desbloquear|Unlock"></button>
+<small data-t="非官方 · 每 15 分钟检查 · 保持浏览器和日历打开|Não oficial · 15 min · Mantenha a aba aberta|Unofficial · 15 min · Keep the calendar open"></small></footer>
+</main>
+<script src="policy.js"></script><script src="messages.js"></script><script src="qr.js"></script><script src="panel.js"></script>
+</html>

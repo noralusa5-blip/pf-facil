@@ -1,0 +1,78 @@
+<!doctype html><meta charset="utf-8">
+<horario>
+<select><option>São Paulo</option></select>
+<select id="office"><option>DELEMIG/DREX/SR/PF/SP</option><option>PAESTP/DELEMIG/DREX/SR/PF/SP</option></select>
+<div class="agenda-calendar-month">
+<div class="top"><button ptooltip="Anterior">‹</button><button class="labelButtonMonth"></button><button ptooltip="Seguinte">›</button></div>
+<div class="grid-table"></div></div>
+<div class="pt-4"><strong></strong></div>
+<div class="grid-horario"></div>
+<button class="button-salvar" type="button" disabled>Agendar</button>
+<div id="modal"></div>
+</horario>
+<script>
+const $=s=>document.querySelector(s);
+const param=new URLSearchParams(location.search),scenario=param.get('case');
+const target=param.get('date'),change=param.get('reagendamento')==='true';
+const unit=param.get('unit')||'124';
+$('#office').selectedIndex=unit==='550'?1:0;
+const name=$('#office').selectedOptions[0].textContent;
+const api='/agenda-publico-rest/api/data-bloqueada/';
+const calls=window.calls={month:0,day:0,hold:0,submit:0};
+let current=new Date(target.slice(0,7)+'-01T12:00Z');
+const button=$('.button-salvar');
+button.innerText=change?'Reagendar':'Agendar';
+async function month(delta){
+  current.setUTCMonth(current.getUTCMonth()+delta);
+  const m=current.getUTCMonth(),y=current.getUTCFullYear();
+  const service=scenario==='wrongService'?8:7;
+  ++calls.month;
+  const r=await fetch(api+'mes-ano/'+(m+1)+'/'+y+'/'+unit+'/'+service+'?fixture=true');
+  await r.text();
+  $('.labelButtonMonth').textContent=current.toLocaleString('pt-BR',{month:'long',timeZone:'UTC'});
+  const table=$('.grid-table');
+  $('.grid-horario').replaceChildren();button.disabled=true;
+  table.innerHTML='<div class="week">Seg.</div>'+'<div class="day space"></div>'.repeat((current.getUTCDay()+6)%7);
+  for(let i=1;i<=new Date(Date.UTC(y,m+1,0)).getUTCDate();i++){
+    const d=current.toISOString().slice(0,7)+'-'+String(i).padStart(2,'0');
+    const cell=document.createElement('div');
+    cell.className='day'+(d===target&&scenario!=='empty'?'':' inactive');
+    cell.textContent=i;
+    table.append(cell);
+    cell.onclick=async()=>{
+      calls.day++;
+      cell.classList.add('active');
+      $('.pt-4 strong').textContent=d.split('-').reverse().join('/');
+      const response=await fetch(api+'horarios-dia/'+unit+'/7/'+d);
+      await response.text();
+      for(const t of ['07:30','10:20','09:15','11:00']){
+        const input=document.createElement('input'),label=document.createElement('label');
+        input.setAttribute('formcontrolname','agenda');
+        input.type='radio';input.name='agenda';input.id=t;input.className='horario';input.style.display='none';
+        input.disabled=t==='09:15'||scenario==='noTime';
+        label.htmlFor=t;label.textContent=t;
+        input.onclick=()=>{calls.hold++;button.disabled=false;calls.time=t};
+        $('.grid-horario').append(input,label);
+      }
+    };
+  }
+  window.ready=true;
+}
+button.onclick=()=>{
+ const modal=$('#modal');
+ const service=scenario==='wrongReview'?'Registro de visto':'Registro com base em publicação em DOU';
+ const place=scenario==='wrongUnit'?'PAESTP/DELEMIG/DREX/SR/PF/SP':name;
+ const date=scenario==='wrongDate'?'01/01/2000':$('.pt-4 strong').textContent;
+ modal.innerHTML='<div class="ui-dialog" role="dialog"><p><strong>'+service+'</strong></p><p><em class="fa-calendar"></em><strong>'+date+'</strong></p><p><em class="fa-clock-o"></em><strong>'+calls.time.replace(":","h")+'</strong></p><span><em class="fa-map-marker"></em>'+place+'</span><button>Cancelar</button><button class="btn btn-primary" type="button">Confirmar</button></div>';
+ $('.btn-primary').onclick=()=>{
+   calls.submit++;
+   if(scenario==='hang')return;
+   if(scenario==='error'){modal.innerHTML='<div class="ui-dialog"><div class="error">Falha</div></div>';return}
+   modal.innerHTML='<app-modal-email><div class="ui-dialog">E-mail</div></app-modal-email>';
+ };
+};
+$('.top [ptooltip=Seguinte]').onclick=()=>month(1);
+$('.top [ptooltip=Anterior]').onclick=()=>month(-1);
+if(scenario==='challenge')document.body.insertAdjacentHTML('beforeend','<p>Verifique se você é humano</p>');
+month(0);
+</script>

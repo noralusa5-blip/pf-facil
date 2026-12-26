@@ -1,0 +1,14 @@
+dist/
+node_modules/
+*.log
+.env*
+*.local
+*.zip
+*.pem
+*.crx
+*.jsonl
+*.sqlite*
+*.pdf
+*.png
+!extension/icon*.png
+!docs/panel.png
