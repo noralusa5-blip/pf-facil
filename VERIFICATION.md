@@ -1,5 +1,17 @@
 # Verification · 0.1.2
 
+## Alerts edition
+
+Build with `./tools/package-alerts.ps1` and run `node tests/alerts-browser.cjs` using Edge and Playwright. The script uses the extracted distribution by default. Set `EXT_PATH` to test another extraction. The only scripted portal click is a month arrow. No booking controls, daily time lookup, hold or confirmation code are included. An unexpected form submit button in place of a month arrow causes a pause.
+
+The offline tests cover new and existing appointments, an office without a dropdown, navigation from the login route within one document, different services, challenge and access errors, malformed settings, availability changes and deduplication. A manual date click, reload or tab discard pauses monitoring. Scheduled rounds are accelerated. The manual click test verifies that the user's own click can still open the time list.
+
+Separately, the archived Angular calendar with simulated services was exercised with the alert ZIP. On an empty first scan, the next scan turned the month forward and back, then detected a new date. The initial PAESTP date and a DELEMIG date after switching years were also detected. Only month requests were observed. No date was clicked and no time was queried, held or submitted.
+
+The original ZIP and a separate copy with pre-granted notification origins were tested with local ntfy and Bark responses. Across 20 simulated POST requests the checks covered refusal, successful pairing, retry, deduplication and pause notices. The QR code was read back from the extension canvas in three languages. Native permission prompts, real device delivery and the authenticated production portal were not tested.
+
+## Full edition
+
 Checked on Windows on 2026-12-26 with Node 24.20.0, Playwright 1.62.1 and headless Edge 159.0.4402.55. The unpacked build from the distribution ZIP passed. Its 13 files were compared with the extension folder using SHA-256. The default target is the Portuguese DOU appointment flow in São Paulo. The interface is independent of the official website and is available in Portuguese, Chinese and English.
 
 ## Reproduce

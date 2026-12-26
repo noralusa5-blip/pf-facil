@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "PF Fácil Alerts · 仅提醒",
+  "description": "Datas disponíveis para registro DOU em São Paulo. Apenas avisos. 非官方，仅提醒可选日期。",
+  "version": "0.1.2",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "power"
+  ],
+  "host_permissions": [
+    "https://servicos.pf.gov.br/*"
+  ],
+  "optional_host_permissions": [
+    "https://ntfy.sh/*",
+    "https://api.day.app/*"
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "panel.html",
+    "default_title": "PF Fácil Alerts · 仅提醒"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://servicos.pf.gov.br/agenda-web/*"
+      ],
+      "js": [
+        "policy.js",
+        "calendar.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

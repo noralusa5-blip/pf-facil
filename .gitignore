@@ -11,4 +11,5 @@ node_modules/
 *.pdf
 *.png
 !extension/icon*.png
+!alerts/icon*.png
 !docs/panel.png

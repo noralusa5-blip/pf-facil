@@ -2,6 +2,10 @@
 
 [中文使用说明](使用说明.md) · [Testes e limitações](VERIFICATION.md)
 
+**Só quer receber avisos?** Use o ZIP `PF-Facil-Alerts-0.1.2.zip` com o ícone de sino. A extensão percorre os meses e avisa quando uma data atende ao filtro. Você escolhe o dia e o horário no portal. Use uma edição por vez na mesma página. As instruções de agendamento abaixo descrevem a edição completa.
+
+**只想收提醒？** 选铃铛图标的 [仅提醒版](alerts/使用说明.txt)。它只会翻月查看日期，选具体日期、时间和确认预约都由你自己操作。同一张日历只开一个版本。
+
 Extensão independente para o calendário **em português** da Polícia Federal, para registro após publicação no DOU em São Paulo (DELEMIG ou PAESTP). Não é um serviço do governo. A versão 0.1.2 é experimental. Os testes locais incluíram componentes de uma versão anterior do portal com dados fictícios. A compatibilidade com o portal autenticado ainda precisa de validação.
 
 Na versão 0.1.2, se o navegador substituir a aba monitorada ao descartá-la, a extensão interrompe a tarefa. Confira o portal antes de autorizar outra tentativa. A extensão confere a unidade no cartão e na confirmação. Se o botão indicar outra operação, ela para. Se um aviso de datas falhar, a extensão tenta esse canal de novo somente ao observar as mesmas datas. Isso não repete o envio de uma reserva.
@@ -30,6 +34,6 @@ O envio opcional passa por ntfy.sh ou api.day.app, com um texto de estado e link
 
 ## Development
 
-No build step or runtime dependency is required. Load `extension/` as an unpacked Manifest V3 extension. See [verification](VERIFICATION.md) for offline tests. The extension works on one user-authorized calendar only. It does not solve challenges, submit login forms, request independent PF endpoints, cancel appointments or retry ambiguous submissions.
+For the full edition, load `extension/` as an unpacked Manifest V3 extension. For the alerts edition, run `./tools/package-alerts.ps1` in PowerShell 7 and load the resulting `dist/PF-Facil-Alerts-0.1.2/` folder. The build takes the QR library and notices from the full edition and includes the separate alert scripts and bell icons. The ZIP contains all runtime files. See [verification](VERIFICATION.md) for offline tests. Each extension works on one user-authorized calendar. Neither solves challenges, submits login forms, requests independent PF endpoints, cancels appointments or retries ambiguous submissions.
 
 The extension code uses the [MIT license](LICENSE). QR library notices are in [THIRD_PARTY.txt](extension/THIRD_PARTY.txt). No government assets or authenticated page captures are distributed.
