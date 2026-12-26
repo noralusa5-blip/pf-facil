@@ -30,7 +30,8 @@ async function sandbox({phone='ntfy',hasAlarm=false}={}){
       async create(name,opts){assert.equal(name,'guard');calls.alarms++;guard=opts}},
     power:{releaseKeepAwake(){}},
     action:{async setBadgeText(){},async setBadgeBackgroundColor(){}},
-    tabs:{onRemoved:event,onUpdated:event,async sendMessage(tab,m){calls.tabs.push(m.op)}},
+    tabs:{onRemoved:event,onUpdated:event,onReplaced:{addListener(fn){this.fire=fn}},
+      async sendMessage(tab,m){calls.tabs.push(m.op)}},
     runtime:{onMessage:event,onStartup:event},
     notifications:{onClicked:event,async create(){calls.desktop++;if(!response.desktop)throw Error('disabled');return 'agenda'}}
   };
@@ -121,5 +122,22 @@ test('restoring the worker keeps an existing guard schedule and recreates a miss
     const {ctx,calls,data}=await sandbox({hasAlarm});
     await ctx.arm(data.job);await ctx.arm(data.job);
     assert.equal(calls.alarms,hasAlarm?0:1);
+  }
+});
+test('replacing the watched tab invalidates only its own job and never transfers authorization',async()=>{
+  for(const [from,to] of [['watch','paused'],['scan','paused'],['reserve','held'],['commit','uncertain']]){
+    const {ctx,data,settle,calls}=await sandbox();
+    data.job.state=from;
+    ctx.chrome.tabs.onReplaced.fire(13,12);
+    await settle();
+    assert.equal(data.job.state,from);
+    ctx.chrome.tabs.onReplaced.fire(9,7);
+    await settle();
+    assert.equal(data.job.state,to);
+    assert.equal(data.job.reason,'closed');
+    assert.equal(data.job.tab,7);
+    assert.equal(await ctx.chrome.alarms.get('guard'),undefined);
+    assert.deepEqual(calls.tabs,['halt']);
+    assert.equal(data.delivery.event,['held','uncertain'].includes(to)?to:'closed');
   }
 });

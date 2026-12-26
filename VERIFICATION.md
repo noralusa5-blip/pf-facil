@@ -1,4 +1,4 @@
-# Verification · 0.1.1
+# Verification · 0.1.2
 
 Checked on Windows on 2026-12-26 with Node 24.20.0, Playwright 1.62.1 and headless Edge 159.0.4402.55. The unpacked build from the distribution ZIP passed. Its 13 files were compared with the extension folder using SHA-256. The default target is the Portuguese DOU appointment flow in São Paulo. The interface is independent of the official website and is available in Portuguese, Chinese and English.
 
@@ -20,7 +20,9 @@ Run `tools/package.ps1` in PowerShell 7 to create the extension ZIP and checksum
 
 All five Node policy tests passed, including year boundaries, impossible dates, weekday and time restrictions, branch and route matching and exclusion of URL query parameters.
 
-Seven worker tests passed using an in-memory browser API harness. They cover failed phone and desktop notifications, successful-channel deduplication, late acknowledgements, uncertain submission locks, and preserving an existing alarm on worker startup.
+Eight worker tests passed using an in-memory browser API harness. They cover notification failures, deduplication, late acknowledgements, uncertain submission locks, alarm restoration and changes to the watched tab ID.
+
+Forced tab discard in Edge reproduced a defect in 0.1.1. The browser replaced the tab ID and sent the discard event for the new ID. The original job still showed monitoring immediately afterward. Version 0.1.2 listens for replacement of the authorized tab. A repeat test observed a paused job and a cleared alarm. Simulating a freeze in headless Edge did not set the browser's frozen flag, so actual tab freezing remains unverified.
 
 Regression check: 0.1.0 passed its original fixture but stopped at a possible hold when the office name was moved from the map-marker caption onto the separate line used by the November frontend. That historical layout is now in the synthetic fixture. Version 0.1.1 reads that specific line and separately checks the office card before requesting a hold. A successful test records only the simulated website action.
 
@@ -43,10 +45,18 @@ Regression check: 0.1.0 passed its original fixture but stopped at a possible ho
 | Session storage lost during monitoring or after sending | Paused or locked respectively |
 | Mock notifications | Both provider payloads accepted by stubs. Bad topic, provider refusal and offline cases rejected |
 
-The independent alarm smoke test ran with the popup closed and the synthetic calendar in a background tab. It verified that the configured interval was 900,000 ms, shortened the first due time to 15 seconds and left the browser alarm untouched. The next scan completed after about 61 seconds. Stopping removed the alarm. This test used the source extension, whose 13 files matched the ZIP exactly. To reproduce it, run `node tests/browser.cjs` with the environment variable `PF_ALARM_TEST=1`. This is not a full 15-minute or overnight run.
+The 0.1.2 alarm smoke test ran with the popup closed and a synthetic calendar. It verified that the configured interval was 900,000 ms, shortened the first due time to 15 seconds and left the browser alarm untouched. The next scan completed after about 61 seconds. Stopping removed the alarm. Run `node tests/browser.cjs` with the environment variable `PF_ALARM_TEST=1` to repeat the smoke test.
+
+Two separate 0.1.1 runs used the unmodified clock and default schedule. The first check found no slots. The popup was closed, a blank tab was opened and subsequent checks started after 900,034 and 959,866 ms. Both runs selected one simulated slot, submitted once and stopped. The calendar still reported visible in headless Edge. The 0.1.2 worker change adds a listener for tab replacement. The full interval was measured on 0.1.1 only.
+
+## Additional offline checks
+
+A separate local harness rendered the archived November 28 Angular 7.2.12 calendar, time selection, confirmation and email components in Edge. It supplied synthetic application state, local services, Portuguese labels, basic styles and an animation adapter. The offline widget failure left the calendar blocked. Test sessions then simulated the post-login state. With the 0.1.2 ZIP, both office layouts reached the email step once for a matching slot, and an office mismatch prevented startup. Stopping while waiting for time options prevented a hold. Stopping after the simulated submission left the result locked for verification. The captured scripts and harness are not distributed with the extension.
+
+Two local notification tests intercepted worker requests and forwarded the bodies to a loopback HTTP receiver. The original build exercised pairing through a panel message. A test copy with pre-granted host permissions exercised the panel button. Across 28 core requests, both providers passed refusal, conditional retry, deduplication and status tests. The QR payload matched the generated topic in all three interface languages. Native permission prompts and real devices remain unverified.
 
 ## Boundaries
 
-The layout adapter is based on a previously captured public PF frontend from November 2026. No production bundle is included. Live access during development stopped at the official human verification screen. No real applicant, date selection, hold or submission was used. Session loss was simulated by clearing extension session storage. Phone delivery was simulated with fetch stubs. Physical phone alerts, full browser restarts, OS sleep, multi-hour reliability and live portal compatibility have not been confirmed.
+No production bundle is included. Live access during earlier development stopped at the official human verification screen. No real applicant, date selection, hold or submission was used. Session loss was simulated by clearing extension session storage. Physical phone alerts, full browser restarts, OS sleep, multi-hour reliability and live portal compatibility have not been confirmed.
 
 A transition to the email dialog is recorded as a review step. It is not proof of a confirmed appointment. No unattended retry is issued after a possible reservation or submission. Verify the actual receipt and appointment directly with PF. For live acceptance use alert-only mode first and compare the selected office, service, displayed month and candidate dates with the portal. Only use assisted or automatic mode for an intended real appointment under applicable service rules.

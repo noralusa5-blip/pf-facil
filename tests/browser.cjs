@@ -191,6 +191,17 @@ async function main(){
   assert.equal((await readCalls()).submit,1);
   assert.equal((await op('start')).error,'locked');
   console.log('PASS lost browser session after commit stays locked');
+  await op('unlock',{id:(await job()).id});
+  await setup('empty','auto');
+  const watching=await poll(job,j=>j?.state==='watch'&&j.note==='empty');
+  await ctx.newPage();
+  const discarded=await sw.evaluate(async id=>(await chrome.tabs.discard(id))?.discarded,watching.tab);
+  assert.equal(discarded,true);
+  const stopped=await poll(job,j=>j?.state==='paused'&&j.reason==='closed');
+  assert.equal(stopped.id,watching.id);
+  assert.equal(stopped.tab,watching.tab);
+  assert.equal(await sw.evaluate(async()=>!!(await chrome.alarms.get('guard'))),false);
+  console.log('PASS forced tab discard stops monitoring without handing off authorization');
   assert.deepEqual(errors,[]);
 }
 main().catch(async e=>{

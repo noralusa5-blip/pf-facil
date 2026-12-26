@@ -195,6 +195,9 @@ chrome.alarms.onAlarm.addListener(a=>{if(a.name==='guard')queue(pulse)});
 chrome.notifications.onClicked.addListener(()=>queue(()=>control({op:'open'})));
 function disconnect(id){queue(async()=>{const j=await get();if(active(j)&&j.tab===id)await end(j,stopState(j),'closed')})}
 chrome.tabs.onRemoved.addListener(disconnect);
+// Edge may replace the tab ID during a discard. The old document and its
+// authorization cannot follow the new tab, even when the URL is unchanged.
+chrome.tabs.onReplaced.addListener((_newId,oldId)=>disconnect(oldId));
 chrome.tabs.onUpdated.addListener((id,c)=>{if(c.status==='loading'||c.discarded||c.frozen)disconnect(id)});
 chrome.runtime.onStartup.addListener(()=>queue(pulse));
 queue(async()=>{

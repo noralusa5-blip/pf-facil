@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PF Fácil · Agenda SP",
   "description": "Assistente independente para o calendário DOU em São Paulo. Alertas e agendamento opcional. 非官方 PF 预约助手",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms", "notifications", "power"],
   "host_permissions": ["https://servicos.pf.gov.br/*"],
