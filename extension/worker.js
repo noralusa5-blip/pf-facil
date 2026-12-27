@@ -1,9 +1,9 @@
 'use strict';
-importScripts('policy.js','messages.js');
+importScripts('scope.js','policy.js','messages.js');
 const local=chrome.storage.local, session=chrome.storage.session;
 const ENTRY='https://servicos.pf.gov.br/agenda-web/acessar';
 const interval=15*60000;
-const ackKey=slot=>[slot.unit,slot.date,slot.time].join('/');
+const ackKey=slot=>[slot.unit,slot.service,slot.date,slot.time].join('/');
 const active=s=>['watch','scan','reserve','commit'].includes(s?.state);
 const locked=s=>['receipt','uncertain','held','review','commit','reserve'].includes(s?.state);
 const stopState=s=>s.state==='reserve'?'held':s.state==='commit'?'uncertain':'paused';
@@ -34,7 +34,7 @@ async function push(p,event,lang){
   }catch{return false}
 }
 async function notify(job,event){
-  const title='PF Fácil · '+(job.c?PF.units[job.c.unit]:'SP');
+  const title='PF Fácil · '+(job.c?.unit?'#'+job.c.unit:'PF');
   const message=say(event,job.lang);
   const {phone}=await local.get('phone');
   const found=event==='found';
@@ -94,13 +94,13 @@ async function pulse(){
     return;
   }
   if(now<j.next)return;
-  if(!PF.validate(j.c))return end(j,'paused','invalid');
+  if(!PF.validate(j.c)||!PF.pair(j.c,j.binding))return end(j,'paused','invalid');
   if(now-j.next>5*60000)return end(j,'paused','stale');
   const tab=await chrome.tabs.get(j.tab).catch(()=>null);
   if(!tab||tab.discarded||tab.frozen||PF.route(tab.url||ENTRY)!==j.c.change)return end(j,'paused','closed');
   j.state='scan'; j.sent=now;j.turn=crypto.randomUUID();
   await save(j);
-  const command={op:'tick',id:j.id,turn:j.turn,doc:j.doc,c:j.c,sent:now,dir:j.dir,first:!j.last,
+  const command={op:'tick',id:j.id,turn:j.turn,doc:j.doc,c:j.c,binding:j.binding,sent:now,dir:j.dir,first:!j.last,
     skip:j.skip,tried:j.tried};
   send(j.tab,command).then(result=>queue(()=>finish(j,result)),()=>queue(()=>finish(j,null)));
 }
@@ -126,9 +126,9 @@ async function permit(m,s){
   const j=await get();
   if(s.tab?.id!==j.tab||s.frameId!==0||s.origin!=='https://servicos.pf.gov.br' ||
      PF.route(s.url)!==j.c?.change||m.id!==j.id||m.turn!==j.turn||m.doc!==j.doc||
-     Date.now()-j.sent>150000||!PF.validSlot(j.c,m.slot)||(await session.get('run')).run!==j.id)return {ok:false};
+     Date.now()-j.sent>150000||!PF.validate(j.c)||!PF.pair(j.c,j.binding)||!PF.validSlot(j.c,m.slot)||(await session.get('run')).run!==j.id)return {ok:false};
   if(m.op==='reserve' && j.state==='scan' && ['assist','auto'].includes(j.c.mode)){
-    j.slot={unit:m.slot.unit,date:m.slot.date,time:m.slot.time};
+    j.slot={unit:m.slot.unit,service:m.slot.service,date:m.slot.date,time:m.slot.time};
     j.documentId=s.documentId;
   }else if(!(m.op==='commit' && j.c.mode==='auto' && j.state==='reserve' &&
       j.documentId===s.documentId && ackKey(j.slot)===ackKey(m.slot)))return {ok:false};
@@ -171,8 +171,9 @@ async function control(m){
   if(!info||info.reason)return {error:info?.reason||'calendar'};
   if(m.op==='inspect')return {info};
   if(!PF.validate(m.c))return {error:'invalid'};
-  if(m.authorized!==true||m.c.unit!==info.unit||m.c.change!==info.change || m.doc!==info.doc)return {error:'authorize'};
-  const job={id:crypto.randomUUID(),doc:info.doc,tab:tab.id,state:'watch',c:m.c,lang:m.lang,
+  if(m.authorized!==true||m.doc!==info.doc||!PF.sameView(m.detected,info)||
+     !PF.authorized(m.c,info,m.c.mode!=='alert'))return {error:'authorize'};
+  const job={id:crypto.randomUUID(),doc:info.doc,binding:info,tab:tab.id,state:'watch',c:m.c,lang:m.lang,
     dir:-1,count:0,next:Date.now(),tried:[],seen:{},discardable:tab.autoDiscardable};
   await session.set({run:job.id});
   await local.set({prefs:m.c,lang:m.lang});

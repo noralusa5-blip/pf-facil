@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8">
 <horario>
-<select><option>São Paulo</option></select>
-<select id="office"><option>DELEMIG/DREX/SR/PF/SP</option><option>PAESTP/DELEMIG/DREX/SR/PF/SP</option></select>
+<select id="city"><option>São Paulo</option></select>
+<select id="office" formcontrolname="unidadeAtendimento"></select>
 <div class="agenda-calendar-month">
 <div class="top"><button ptooltip="Anterior">‹</button><button class="labelButtonMonth"></button><button ptooltip="Seguinte">›</button></div>
 <div class="grid-table"></div></div>
@@ -16,8 +16,41 @@ const $=s=>document.querySelector(s);
 const param=new URLSearchParams(location.search),scenario=param.get('case');
 const target=param.get('date'),change=param.get('reagendamento')==='true';
 const unit=param.get('unit')||'124';
-$('#office').selectedIndex=unit==='550'?1:0;
-const name=$('#office').selectedOptions[0].textContent;
+// Synthetic IDs and names exercise selection and matching, not a directory of PF offices.
+const offices={
+  124:['São Paulo','DELEMIG/DREX/SR/PF/SP',7],
+  550:['São Paulo','PAESTP/DELEMIG/DREX/SR/PF/SP',7],
+  9101:['Rio de Janeiro','DELEMIG/DREX/SR/PF/RJ',941],
+  9102:['Manaus','Posto de Atendimento Manaus/AM',942],
+  9103:['Rio Branco','DELEMIG/DREX/SR/PF/AC',941],
+  9104:['Fernando de Noronha','Posto de Atendimento Noronha/PE',943]
+};
+const services={7:'Registro com base em publicação em DOU',941:'Registro de visto',
+  942:'Autorização de residência',943:'Atendimento de teste'};
+const [city,name,service]=offices[unit];
+const serviceName=services[service];
+const differentName=unit==='124'?offices[550][1]:offices[124][1];
+$('#city option').textContent=city;
+$('#office').add(new Option(name,scenario==='wrongOffice'?'9103':unit));
+if(scenario==='unselected')$('#office option').textContent='Selecione uma unidade';
+if(scenario==='ambiguous')$('#office').after($('#office').cloneNode(true));
+if((service!==7 && scenario!=='noService')||scenario==='wrongService'){
+  const field=document.createElement('select');
+  field.id='servico';
+  field.add(new Option(serviceName,scenario==='wrongService'?service+1:service));
+  $('#office').after(field);
+}
+if(scenario==='prime'){
+  function dropdown(id,value){
+    const wrapper=document.createElement('p-dropdown');
+    wrapper.id=id;
+    wrapper.innerHTML='<span class="ui-dropdown-label"></span>';
+    wrapper.firstChild.textContent=value;
+    return wrapper;
+  }
+  $('#city').replaceWith(dropdown('ufAtendimento',name.slice(-2)),dropdown('cidadeAtendimento',city));
+  $('#office').replaceWith(dropdown('unidadeAtendimento',name));
+}
 if(scenario==='preset'){
   document.querySelectorAll('select').forEach(e=>e.remove());
 }
@@ -29,9 +62,10 @@ button.innerText=change||scenario==='modeMismatch'?'Reagendar':'Agendar';
 async function month(delta){
   current.setUTCMonth(current.getUTCMonth()+delta);
   const m=current.getUTCMonth(),y=current.getUTCFullYear();
-  const service=scenario==='wrongService'?8:7;
   ++calls.month;
-  const r=await fetch(api+'mes-ano/'+(m+1)+'/'+y+'/'+unit+'/'+service+'?fixture=true');
+  const monthUnit=scenario==='unitDrift'&&calls.month>1?'9103':unit;
+  const monthService=scenario==='serviceDrift'&&calls.month>1?service+1:service;
+  const r=await fetch(api+'mes-ano/'+(m+1)+'/'+y+'/'+monthUnit+'/'+monthService+'?fixture=true');
   await r.text();
   $('.labelButtonMonth').textContent=current.toLocaleString('pt-BR',{month:'long',timeZone:'UTC'});
   const table=$('.grid-table');
@@ -48,14 +82,17 @@ async function month(delta){
       calls.day++;
       // The archived portal rechecks the month before opening the time list.
       ++calls.month;
-      await (await fetch(api+'mes-ano/'+(m+1)+'/'+y+'/'+unit+'/'+service+'?fixture=again')).text();
+      const recheckService=scenario==='recheckDrift'?service+1:service;
+      await (await fetch(api+'mes-ano/'+(m+1)+'/'+y+'/'+unit+'/'+recheckService+'?fixture=again')).text();
       if(scenario==='gone'){cell.classList.add('inactive');return}
       cell.classList.add('active');
       button.hidden=false;
       $('.cardUnidade').hidden=false;
-      $('.cardUnidade strong').textContent=scenario==='wrongCard'?'PAESTP/DELEMIG/DREX/SR/PF/SP':name;
+      $('.cardUnidade strong').textContent=scenario==='wrongCard'?differentName:name;
       $('.pt-4 strong').textContent=d.split('-').reverse().join('/');
-      const response=await fetch(api+'horarios-dia/'+unit+'/7/'+d);
+      const dayUnit=scenario==='dayUnitDrift'?'9103':unit;
+      const dayService=scenario==='dayServiceDrift'?service+1:service;
+      const response=await fetch(api+'horarios-dia/'+dayUnit+'/'+dayService+'/'+d);
       await response.text();
       for(const t of ['07:30','10:20','09:15','11:00']){
         const input=document.createElement('input'),label=document.createElement('label');
@@ -73,12 +110,22 @@ async function month(delta){
 }
 button.onclick=()=>{
  const modal=$('#modal');
- const service=scenario==='wrongReview'?'Registro de visto':'Registro com base em publicação em DOU';
- const place=scenario==='wrongUnit'?'PAESTP/DELEMIG/DREX/SR/PF/SP':name;
+ const reviewService=['wrongReview','decoyReview'].includes(scenario)?(service===7?services[941]:serviceName+' especial'):serviceName;
+ const place=scenario==='wrongUnit'?differentName:name;
  const date=scenario==='wrongDate'?'01/01/2000':$('.pt-4 strong').textContent;
  const locationBlock='<span><em class="fa fa-map-marker"></em><strong>Posto:</strong></span><br>'+
    '<span>'+(scenario==='noPlace'?'':place)+'</span><br><span>Endereço: '+name+'</span>';
- modal.innerHTML='<div class="ui-dialog" role="dialog"><p><strong>'+service+'</strong></p><p><em class="fa fa-calendar"></em><strong>'+date+'</strong></p><p><em class="fa fa-clock-o"></em><strong>'+calls.time.replace(":","h")+'</strong></p>'+locationBlock+'<button>Cancelar</button><button class="btn btn-primary" type="button">Confirmar</button></div>';
+ modal.innerHTML='<div class="ui-dialog" role="dialog"><p><strong>'+reviewService+'</strong></p><p><em class="fa fa-calendar"></em><strong>'+date+'</strong></p><p><em class="fa fa-clock-o"></em><strong>'+calls.time.replace(":","h")+'</strong></p>'+locationBlock+'<button>Cancelar</button><button class="btn btn-primary" type="button">Confirmar</button></div>';
+ if(scenario==='decoyReview'){
+   const decoy=document.createElement('strong');
+   decoy.textContent=serviceName;
+   modal.firstChild.append(decoy);
+ }
+ if(scenario==='ambiguousTime'){
+   const secondTime=document.createElement('strong');
+   secondTime.textContent='10h45';
+   $('.fa-clock-o').parentElement.append(secondTime);
+ }
  $('.btn-primary').onclick=()=>{
    calls.submit++;
    if(scenario==='hang')return;

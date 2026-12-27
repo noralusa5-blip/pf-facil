@@ -1,9 +1,18 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
-require('../extension/policy.js');
 const ext=path.resolve(process.env.EXT_PATH||'extension');
 const fixture=fs.readFileSync('tests/fixture.html','utf8');
-const future=n=>new Date(Date.parse(PF.today())+n*86400000).toISOString().slice(0,10);
+// Fix one civil date for the entire suite, even if a zone crosses midnight.
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+const future=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);
+const sites={
+  124:[7,'America/Sao_Paulo','DELEMIG','DOU'],
+  550:[7,'America/Sao_Paulo','PAESTP','DOU'],
+  9101:[941,'America/Sao_Paulo','DELEMIG/DREX/SR/PF/RJ','Registro de visto'],
+  9102:[942,'America/Manaus','Posto de Atendimento Manaus/AM','Autorização de residência'],
+  9103:[941,'America/Rio_Branco','DELEMIG/DREX/SR/PF/AC','Registro de visto'],
+  9104:[943,'America/Noronha','Posto de Atendimento Noronha/PE','Atendimento de teste']
+};
 const errors=[];
 let ctx,page,sw,panel;
 async function poll(run,allow,timeout=8500){
@@ -28,27 +37,61 @@ async function setup(scenario,mode,change=true,unit=124){
   await page.waitForFunction(()=>window.ready);
   await panel.reload();
   await panel.waitForFunction(()=>document.querySelectorAll('#days span').length===7);
-  if(['wrongService','challenge','denied'].includes(scenario)){
-    await panel.waitForFunction(()=>document.querySelector('#error').textContent.length>0);
+  if(['wrongOffice','wrongService','unselected','ambiguous','challenge','denied'].includes(scenario)){
+    const denial=await poll(()=>op('inspect'),r=>!!r.error);
+    assert.equal(denial.error,{challenge:'challenge',denied:'restricted'}[scenario]||'service');
     assert.ok(await panel.locator('#go').isDisabled());
+    assert.deepEqual(await readCalls(),{month:1,day:0,hold:0,submit:0});
     console.log('PASS blocked',scenario);return;
   }
-  await poll(()=>panel.evaluate(()=>[document.querySelector('#branch').textContent,document.querySelector('#error').textContent]),x=>x[0].includes(PF.units[unit]));
-  await panel.evaluate(({mode,date,current,change})=>{
+  const [service,zone,office,serviceName]=sites[unit];
+  const missingOffice=unit>550&&scenario==='preset',missingService=missingOffice||scenario==='noService';
+  const label=await poll(()=>panel.locator('#branch').textContent(),s=>s.includes(String(unit))&&s.includes(String(service)));
+  if(!missingOffice)assert.ok(label.includes(office),label);
+  if(!missingService)assert.ok(label.includes(serviceName),label);
+  await panel.evaluate(({mode,date,current,change,zone})=>{
     function fill(id,v){const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}
+    fill('zone',zone);document.querySelector('#zone').dispatchEvent(new Event('change',{bubbles:true}));
     if(change)fill('current',current);
     fill('start',date);fill('end',date);fill('min','09:00');fill('max','11:30');
     document.querySelector('input[value="'+mode+'"]').click();
-    document.querySelector('#accept').click();
-  },{mode,date:future(3),current:future(10),change});
+  },{mode,date:future(3),current:future(10),change,zone});
+  for(const [selector,required,name] of [['#officeName',missingOffice,office],['#serviceName',missingService,serviceName]]){
+    assert.equal(await panel.locator(selector).isVisible(),required&&mode!=='alert');
+    if(required&&mode!=='alert'){
+      assert.ok(await panel.locator('#go').isDisabled());
+      assert.ok(await panel.locator('#accept').isDisabled());
+      assert.equal(await panel.locator(selector).inputValue(),'');
+      // Avoid focusing the panel tab. The calendar must remain the active tab.
+      await panel.evaluate(({selector,name})=>{
+        const el=document.querySelector(selector);
+        el.value=name;el.dispatchEvent(new Event('input',{bubbles:true}));
+      },{selector,name});
+    }
+  }
+  await press('#accept');
   assert.equal(await panel.locator('#go').isDisabled(),false);
-  if(process.env.PF_PREVIEW && mode==='auto' && change && scenario==='happy'){
+  if(process.env.PF_PREVIEW && mode==='auto' && change && scenario==='happy' && unit===124){
     await panel.locator('body').screenshot({path:process.env.PF_PREVIEW});
     await page.bringToFront();
   }
   const prior=(await job())?.id;
+  if(scenario==='staleApproval'){
+    // The numerical IDs stay unchanged while the label changes after approval.
+    await page.evaluate(()=>document.querySelector('#office option').textContent='DELEMIG/DREX/SR/PF/AC');
+    await press('#go');
+    await poll(()=>panel.locator('#error').textContent(),msg=>!!msg);
+    assert.equal((await job())?.id,prior);
+    assert.deepEqual(await readCalls(),{month:1,day:0,hold:0,submit:0});
+    console.log('PASS office name changed after approval, start refused');return;
+  }
   await press('#go');
-  await poll(job,j=>!!j?.id&&j.id!==prior);
+  const j=await poll(job,j=>!!j?.id&&j.id!==prior);
+  assert.deepEqual([j.c.unit,j.c.service,j.c.zone,j.c.change],[unit,service,zone,change]);
+  if(mode!=='alert'&&unit>550){
+    assert.equal(j.c.office,office);
+    assert.equal(j.c.serviceName,serviceName);
+  }
 }
 async function test(scenario,mode,state,change=true,unit=124){
   await setup(scenario,mode,change,unit);
@@ -68,7 +111,8 @@ async function test(scenario,mode,state,change=true,unit=124){
     }
     await op('stop');
   }else if(state==='paused'){
-    assert.equal(j.reason,{wrongCard:'service',modeMismatch:'operation',occupied:'changed'}[scenario]);
+    assert.equal(j.reason,{wrongCard:'service',dayUnitDrift:'service',dayServiceDrift:'service',
+      recheckDrift:'service',modeMismatch:'operation',occupied:'changed'}[scenario]);
   }else{
     assert.equal((await op('start')).error,'locked');
     await op('unlock',{id:j.id});
@@ -77,7 +121,7 @@ async function test(scenario,mode,state,change=true,unit=124){
 }
 async function main(){
   ctx=await chromium.launchPersistentContext('',{headless:true,channel:process.env.CHANNEL||'msedge',timeout:15000,
-    args:['--disable-extensions-except='+ext,'--load-extension='+ext,'--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
+    args:['--disable-extensions-except='+ext,'--load-extension='+ext,'--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']});
   ctx.setDefaultTimeout(6000);
   // No live PF, account, or push traffic. All HTTP(S) is intercepted or blocked.
   await ctx.route(/^https?:/,route=>{
@@ -88,6 +132,10 @@ async function main(){
     return route.abort();
   });
   sw=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
+  await sw.evaluate(()=>{
+    self.testAlerts=[];
+    chrome.notifications.create=async(id,details)=>{self.testAlerts.push(details);return id};
+  });
   panel=await ctx.newPage();
   panel.on('pageerror',e=>errors.push(e.message));
   await panel.goto(new URL(sw.url()).origin==='null'?sw.url().replace('worker.js','panel.html'):new URL('panel.html',sw.url()).href);
@@ -147,7 +195,7 @@ async function main(){
   assert.deepEqual(pushes.requests.map(r=>r.url),['https://ntfy.sh/','https://api.day.app/push']);
   assert.doesNotMatch(JSON.stringify(pushes.requests),/DELEMIG|PAESTP|codigoSolicitacao|horario\?|\d{4}-\d\d-\d\d/);
   console.log('PASS local push mocks, provider failure and network loss');
-  for(const s of ['challenge','wrongService','denied'])await setup(s,'auto');
+  for(const s of ['challenge','wrongService','wrongOffice','unselected','ambiguous','denied'])await setup(s,'auto');
   await setup('happy','alert');
   await poll(job,j=>j?.state==='watch'&&j.last);
   await page.locator('#office').click();
@@ -160,6 +208,23 @@ async function main(){
   await test('happy','auto','receipt');
   await test('happy','auto','receipt',false,550);
   await test('preset','auto','receipt',true,550);
+  await setup('staleApproval','auto',true,9101);
+  const before=await sw.evaluate(()=>self.testAlerts.length);
+  await test('happy','alert','watch',false,9101);
+  const notices=await poll(()=>sw.evaluate(()=>self.testAlerts),list=>list.length>before);
+  assert.ok(notices.at(-1).message.includes(future(3)));
+  await test('prime','auto','receipt',false,9101);
+  await test('happy','assist','review',true,9102);
+  await test('preset','auto','receipt',true,9103);
+  await test('noService','auto','receipt',false,9104);
+  await test('dayUnitDrift','auto','paused',true,9101);
+  await test('dayServiceDrift','auto','paused',true,9101);
+  await test('recheckDrift','auto','paused',true,9101);
+  await test('wrongCard','auto','paused',true,9101);
+  await test('wrongUnit','auto','held',true,9101);
+  await test('wrongReview','auto','held',true,9101);
+  await test('decoyReview','auto','held',true,9101);
+  await test('ambiguousTime','auto','held',true,9101);
   await test('modeMismatch','auto','paused',false);
   await test('wrongCard','auto','paused');
   await test('occupied','auto','paused');
@@ -207,6 +272,7 @@ async function main(){
 main().catch(async e=>{
   console.error(e,errors);
   if(panel)console.error((await panel.locator('body').innerText().catch(()=>'' )).slice(0,420));
+  if(panel)console.error('inspect',await op('inspect').catch(()=>null));
   if(page)console.error(await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>[e.responseStatus,e.transferSize])).catch(()=>[]));
   process.exitCode=1;
 }).finally(async()=>{await ctx?.close()});

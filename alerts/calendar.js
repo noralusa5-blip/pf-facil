@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const {norm,route,resource,unitOf,shift,pad,today}=PF;
+  const {norm,route,resource,shift,pad,today}=PF;
   const doc=crypto.randomUUID();
   const months='janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro'.split(' ');
   const visible=e=>!!e?.getClientRects().length && getComputedStyle(e).visibility==='visible' && !e.closest('[hidden],[inert],[aria-hidden="true"]');
@@ -13,21 +13,31 @@
   const statusCode=s=>s===429?'limit':[401,403].includes(s)?'restricted':s>=400?'failure':'';
   let latest,issue,run=null;
   // Only retain month, service, branch and response metadata. Never copy the query string.
-  const observer=new PerformanceObserver(list=>{
-    for(const r of list.getEntries()){
+  function record(entries){
+    for(const r of entries){
       if(!['fetch','xmlhttprequest'].includes(r.initiatorType))continue;
       const u=new URL(r.name);
       if(u.origin!==location.origin||!u.pathname.startsWith('/agenda-publico-rest/'))continue;
       const meta=resource(u.href);
       const error=statusCode(r.responseStatus);
       if(error)issue={code:error,at:r.startTime};
-      if(!meta)continue;
+      if(!meta){
+        if(/^\/agenda-publico-rest\/api\/data-bloqueada\/mes-ano\//.test(u.pathname)){
+          latest=null;
+          issue={code:'unverified',at:r.startTime};
+        }
+        continue;
+      }
       const proof={...meta,at:r.startTime,ok:r.responseStatus===200 && r.transferSize>0,received:Date.now()};
       if(!latest||proof.at>=latest.at)latest=proof;
+      else if(!PF.pair(latest,proof)||latest.key!==proof.key)issue={code:'unverified',at:latest.at};
     }
-  });
+  }
+  const observer=new PerformanceObserver(list=>record(list.getEntries()));
   observer.observe({type:'resource',buffered:true});
   function block(){
+    // Process completed lookups before using their identity, even between observer callbacks.
+    record(observer.takeRecords());
     const t=norm(document.body?.innerText);
     if(/sessao (expirad[ao]|encerrada)|faca login novamente/.test(t))return 'login';
     if(/verifique se voce e humano|captcha expirou|verify you are human|just a moment|falha na verificacao|verificacao de seguranca falhou/.test(t))return 'challenge';
@@ -37,26 +47,18 @@
     if(!navigator.onLine)return 'offline';
     return '';
   }
-  function branch(){
-    const controls=all('horario select,horario .ui-dropdown-label,horario .p-dropdown-label,horario .p-select-label');
-    const labels=controls.map(e=>
-      e.tagName==='SELECT'?e.selectedOptions[0]?.textContent:e.innerText);
-    const codes=labels.map(unitOf).filter(Boolean);
-    if(controls.length)return codes.length===1?codes[0]:0;
-    // Single-office applications hide the entire unit picker. Require a
-    // successful, recognized calendar response.
-    if(document.querySelector('horario #unidadeAtendimento') || !latest?.ok ||
-       latest.service!==7 || !Object.hasOwn(PF.units,latest.unit))return 0;
-    return latest.unit;
+  function scope(){
+    const selected=PF.view(latest,visible);
+    return selected && {...selected,change:route(location.href),doc};
   }
   const selectedTime=()=>all('horario .grid-horario').some(el=>el.querySelector('input:checked'));
-  function grid(){
+  function grid(zone=run?.c.zone){
     const root=one('horario .agenda-calendar-month');
     if(!root)return;
     const m=months.indexOf(norm(one('.top .labelButtonMonth',root)?.innerText))+1;
     const cells=all('.grid-table .day:not(.space)',root);
     if(!m||!cells.length||cells.some((e,i)=>e.innerText.trim()!==String(i+1)))return;
-    const year=+today().slice(0,4);
+    const year=+today(zone).slice(0,4);
     const spaces=root.querySelectorAll('.grid-table .day.space').length;
     const years=[year,year+1].filter(y=>new Date(Date.UTC(y,m,0)).getUTCDate()===cells.length &&
       (new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7===spaces);
@@ -67,18 +69,21 @@
   }
   const busy=()=>all('.spinner-positon,.spinner-border,[aria-busy=true],.p-progress-spinner,.ui-blockui,.p-blockui').length>0;
   function inspect(){
-    const reason=block(), change=route(location.href), unit=branch(), g=grid();
+    const reason=block();
     if(reason)return {reason};
-    if(change===null||!unit||!g||busy()||dialogs().length)return {reason:'calendar'};
-    if(latest && (latest.unit!==unit||latest.service!==7))return {reason:'service'};
+    if(route(location.href)===null||busy()||dialogs().length)return {reason:'calendar'};
+    const view=scope(),g=grid(PF.zoneDefault(view));
+    if(!g)return {reason:'calendar'};
     if(!latest?.ok||latest.key!==g.key)return {reason:'unverified'};
+    if(!view)return {reason:'service'};
     if(selectedTime() || g.cells.some(e=>e.matches('.active')))return {reason:'selected'};
-    return {unit,change,key:g.key,doc};
+    return {...view,key:g.key};
   }
   function check(r){
     requireOK(run===r && !r.stop && chrome.runtime?.id && Date.now()<r.deadline,'stale');
     const reason=block();if(reason)throw Error(reason);
-    requireOK(location.href===r.url && route(location.href)===r.c.change && branch()===r.c.unit);
+    requireOK(location.href===r.url && route(location.href)===r.c.change);
+    requireOK(PF.pair(r.c,latest) && PF.sameView(scope(),r.binding),'service');
     requireOK(r.anchor===one('horario .agenda-calendar-month') && !selectedTime());
     requireOK(!dialogs().length,'dialog');
   }
@@ -88,7 +93,7 @@
     while(Date.now()<end){
       check(r);
       if(!busy() && latest?.at>=since){
-        requireOK(latest.unit===r.c.unit && latest.service===7,'service');
+        requireOK(PF.pair(r.c,latest),'service');
         requireOK(latest.ok && latest.key===key,'unverified');
         const g=grid();
         if(g?.key===key&&!g.cells.some(e=>e.matches('.block,.active'))){
@@ -115,7 +120,7 @@
   async function refresh(r){
     const c=r.c;
     let g=requireOK(grid(),'calendar');
-    const lo=c.start.slice(0,7)>today().slice(0,7)?c.start.slice(0,7):today().slice(0,7);
+    const lo=c.start.slice(0,7)>today(c.zone).slice(0,7)?c.start.slice(0,7):today(c.zone).slice(0,7);
     const hi=c.end.slice(0,7);
     const step=g.key<=lo?1:g.key>=hi?-1:r.dir;
     if(r.first && latest?.ok && latest.key===g.key && Date.now()-latest.received<60000 &&
@@ -165,7 +170,7 @@
       reply(true);return;
     }
     if(m.op!=='tick')return;
-    if(run||m.doc!==doc||Date.now()-m.sent>30000||!PF.validate(m.c)){
+    if(run||m.doc!==doc||Date.now()-m.sent>30000||!PF.validate(m.c)||!PF.authorized(m.c,m.binding)){
       reply({state:'paused',reason:'stale'});return;
     }
     watchId=m.id;

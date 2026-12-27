@@ -19,6 +19,14 @@ const nextMonth=new Date(month+'-01T12:00Z');
 nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
 const next=nextMonth.toISOString().slice(0,7);
 const errors=[],blocked=[],daily=[];
+const sites={
+  124:[7,'America/Sao_Paulo','DELEMIG'],
+  550:[7,'America/Sao_Paulo','PAESTP'],
+  9101:[941,'America/Sao_Paulo','DELEMIG/DREX/SR/PF/RJ'],
+  9102:[942,'America/Manaus','Manaus'],
+  9103:[941,'America/Rio_Branco','DELEMIG/DREX/SR/PF/AC'],
+  9104:[943,'America/Noronha','Noronha']
+};
 let ctx,panel,page,sw;
 
 async function poll(fn,ready){
@@ -61,7 +69,8 @@ async function open(scenario,change=true,unit=124){
   await page.waitForFunction(()=>window.ready);
   await panel.reload();
   await panel.waitForFunction(()=>document.querySelectorAll('#days input').length===7);
-  const reason={wrongService:'service',challenge:'challenge',denied:'restricted'}[scenario];
+  const reason={wrongService:'service',wrongOffice:'service',unselected:'service',ambiguous:'service',
+    challenge:'challenge',denied:'restricted'}[scenario];
   if(reason){
     await poll(()=>send('inspect'),r=>r?.error===reason);
     assert.ok(await panel.locator('#go').isDisabled());
@@ -69,22 +78,25 @@ async function open(scenario,change=true,unit=124){
     console.log('PASS start blocked:',scenario);
     return;
   }
-  await poll(()=>panel.locator('#branch').textContent(),label=>label.includes(unit===124?'DELEMIG':'PAESTP'));
+  const [service,,office]=sites[unit];
+  const label=await poll(()=>panel.locator('#branch').textContent(),s=>s.includes(String(unit))&&s.includes(String(service)));
+  if(scenario!=='preset'||unit===550)assert.ok(label.includes(office),label);
   assert.equal(await panel.locator('#current').isVisible(),change);
   assert.equal(await panel.locator('#go').isDisabled(),true);
 }
-async function start(end=target,capture=false){
+async function start(end=target,capture=false,zone='America/Sao_Paulo'){
   const old=(await job())?.id;
-  await panel.evaluate(({target,end,current})=>{
+  await panel.evaluate(({target,end,current,zone})=>{
     function field(id,value){
       const node=document.getElementById(id);
       node.value=value;
       node.dispatchEvent(new Event('input',{bubbles:true}));
     }
+    field('zone',zone);
     if(document.querySelector('#current').getClientRects().length)field('current',current);
     field('start',target);field('end',end);
     document.querySelector('#accept').click();
-  },{target,end,current:future(10)});
+  },{target,end,current:future(10),zone});
   assert.ok(await panel.locator('#go').isEnabled());
   if(preview&&capture){
     await panel.locator('body').screenshot({path:preview+'-config.png'});
@@ -106,11 +118,17 @@ async function advance(count){
   return poll(job,j=>j?.state==='watch'&&j.count===count);
 }
 async function checkCandidates(){
-  for(const [scenario,change,unit] of [['happy',true,124],['happy',false,550],['preset',false,550],['spa',false,124]]){
+  for(const [scenario,change,unit] of [
+    ['happy',true,124],['happy',false,550],['preset',false,550],['spa',false,124],
+    ['prime',true,9101],['preset',false,9102],['happy',true,9103],['noService',false,9104]
+  ]){
     await open(scenario,change,unit);
     const previous=await sw.evaluate(()=>self.testAlerts.length);
-    const j=await start(target,change);
+    const [service,zone]=sites[unit];
+    const j=await start(target,change&&unit===124,zone);
     assert.equal(j.c.unit,unit);
+    assert.equal(j.c.service,service);
+    assert.equal(j.c.zone,zone);
     assert.equal(j.c.change,change);
     assert.equal(j.note,'found');
     assert.deepEqual(j.dates,[target]);
@@ -125,15 +143,41 @@ async function checkCandidates(){
 async function checkForgedStart(){
   await open('happy');
   const {info}=await send('inspect');
-  const c={change:true,unit:124,current:future(10),start:target,end:target,days:[0,1,2,3,4,5,6],awake:true};
+  const c={change:true,unit:124,service:7,office:info.office,serviceName:info.serviceName,zone:'America/Sao_Paulo',
+    current:future(10),start:target,end:target,days:[0,1,2,3,4,5,6],awake:true};
   const before=await job();
-  for(const mode of ['auto','assist']){
-    const response=await send('start',{lang:'zh',authorized:true,doc:info.doc,c:{...c,mode,min:'00:00',max:'23:59'}});
-    assert.ok(response?.error,mode+' request must be rejected');
+  const patches=[{mode:'auto',min:'00:00',max:'23:59'},{mode:'assist',min:'00:00',max:'23:59'},
+    {unit:9101},{service:941},{office:'DELEMIG/DREX/SR/PF/RJ'},{serviceName:'Registro de visto'}];
+  for(const patch of patches){
+    const response=await send('start',{lang:'zh',authorized:true,doc:info.doc,detected:info,c:{...c,...patch}});
+    assert.ok(response?.error,JSON.stringify(patch)+' request must be rejected');
     assert.deepEqual(await job(),before);
   }
+  // Control: the original scope would actually start with the same approval.
+  assert.equal((await send('start',{lang:'zh',authorized:true,doc:info.doc,detected:info,c})).ok,true);
+  await poll(job,j=>j?.count===1);
+  await send('stop');
   await untouched();
-  console.log('PASS forged auto/assist requests rejected');
+  console.log('PASS forged auto/assist requests and changed identity rejected');
+}
+async function checkOfficeAndService(){
+  await open('happy',false,9102);
+  await panel.evaluate(()=>{
+    document.querySelector('#accept').click();
+    const zone=document.querySelector('#zone');
+    zone.value='America/Rio_Branco';zone.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  assert.equal(await panel.locator('#accept').isChecked(),false);
+  assert.equal(await panel.locator('#go').isDisabled(),true);
+  console.log('PASS timezone changes invalidate prior consent');
+  for(const scenario of ['unitDrift','serviceDrift']){
+    await open(scenario,false,9101);
+    await start();
+    await sw.evaluate(async()=>{const j=await get();j.next=Date.now();await save(j);await pulse()});
+    await stopped('service');
+    await untouched(2);
+    console.log('PASS changed month response pauses scans:',scenario);
+  }
 }
 async function checkRefresh(){
   await open('empty');
@@ -258,9 +302,10 @@ async function main(){
   assert.equal(await panel.locator('[name=mode],input[type=time],#min,#max,#times,#unlock,#verified').count(),0);
   assert.doesNotMatch(await panel.locator('body').innerText(),/辅助选时|授权本次自动约号|自动约号/);
   console.log('PASS no mode selector, time controls or booking authorization');
-  for(const scenario of ['wrongService','challenge','denied'])await open(scenario);
+  for(const scenario of ['wrongService','wrongOffice','unselected','ambiguous','challenge','denied'])await open(scenario);
   await checkForgedStart();
   await checkCandidates();
+  await checkOfficeAndService();
   await checkRefresh();
   await checkInterruptions();
   assert.deepEqual(errors,[]);

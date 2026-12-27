@@ -22,3 +22,14 @@ header{padding-block:8px}main{padding-top:8px}section{padding-block:7px;margin-b
 .pair,#prior,#days,.modes,.check,details{margin-block:6px}
 .pair input,#current{height:32px}#days span,.modes span{padding-block:5px}
 details{padding-block:6px}footer{padding-block:3px 6px}footer button{padding:9px}
+#branch,#task{min-width:0;overflow-wrap:anywhere}
+#branch{font-size:13px}
+#refresh,#open{flex:none}
+.zoneLine{display:flex;align-items:center;gap:8px;margin-block:6px;color:#526860}
+.zoneLine span{white-space:nowrap}
+#zone{flex:1;min-width:0;color:#16362e;font-size:12.5px}
+#names{border-radius:9px;padding:6px 10px;background:#fff0d9}
+#names p{margin:0;color:#794018}
+#names label{display:block;margin-block:4px;font-size:12px}
+#names input{margin-top:2px;font-size:14px}
+#names input[aria-invalid=true]{border-color:#ac4316}

@@ -6,19 +6,45 @@ const message=k=>say(k,lang);
 let lang='zh',info,job={state:'idle'},phone,topic='',delivery;
 let detecting=0,starting=false,phoneResult='';
 const running=()=>['watch','scan'].includes(job.state);
-const date=n=>new Date(Date.parse(PF.today())+n*86400000).toISOString().slice(0,10);
-const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
-const office=c=>PF.units[c.unit]+' · '+(c.change?txt('改约|Reagendar|Reschedule'):txt('首次预约|Agendar|New appointment'));
+let prefs,draft;
+const date=n=>new Date(Date.parse(PF.today($('zone').value))+n*86400000).toISOString().slice(0,10);
+const zoneOf=c=>PF.zones.includes(c?.zone)?c.zone:'America/Sao_Paulo';
+const zoneLabel=c=>[...$('zone').options].find(o=>o.value===zoneOf(c)).textContent.split(' · ')[0];
+const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:zoneOf(job.c)});
+const action=c=>c.change?txt('改约|Reagendar|Reschedule'):txt('首次预约|Agendar|New appointment');
+function office(c){
+  const location=[c.city,c.state].filter(Boolean).join(' / ');
+  const unit=c.office?PF.describe({unit:c.unit,office:c.office}):txt('网点|Unidade|Office')+' #'+c.unit;
+  const service=c.serviceName?PF.describe({service:c.service,serviceName:c.serviceName}):
+    c.service?txt('业务|Serviço|Service')+' #'+c.service:'';
+  return [location,unit,service,action(c)].filter(Boolean).join(' · ');
+}
+function dateLimits(){
+  for(const id of ['start','end','current'])$(id).min=date(1);
+}
+function defaults(){
+  // Only restore filters for this office, service and operation. Never restore authorization.
+  const same=c=>PF.pair(c,info) && c.change===info.change;
+  const resume=same(draft)&&draft.doc===info.doc;
+  const p=resume?draft:same(prefs)?prefs:null;
+  $('zone').value=PF.zones.includes(p?.zone)?p.zone:info?PF.zoneDefault(info):'America/Sao_Paulo';
+  dateLimits();
+  $('current').value=resume&&info.change?draft.current:'';
+  for(const node of document.querySelectorAll('#days input'))node.checked=p?.days?.includes(+node.value)??true;
+  $('start').value=p?.start>PF.today($('zone').value)?p.start:date(1);
+  $('end').value=p?.end>PF.today($('zone').value)?p.end:date(30);
+  $('awake').checked=p?.awake??true;
+}
 function read(){
-  return {unit:info?.unit,change:info?.change,current:info?.change?$('current').value:'',
+  return {unit:info?.unit,service:info?.service,office:info?.office,serviceName:info?.serviceName,
+    zone:$('zone').value,change:info?.change,current:info?.change?$('current').value:'',
     start:$('start').value,end:$('end').value,
     days:[...document.querySelectorAll('#days :checked')].map(e=>+e.value),awake:$('awake').checked};
 }
 function scope(){
-  $('scope').textContent=txt('我已核对本人的 DOU 业务和网点|Conferi meu registro DOU e a unidade|I checked my DOU application and office')+
-    (info?' · '+PF.units[info.unit]:'');
-  $('accept').disabled=!info;
-  $('go').disabled=starting||!info||!$('accept').checked;
+  $('scope').textContent=txt('我已在官网核对业务、网点和时区|Conferi o serviço, a unidade e o fuso horário|I checked the service, office and time zone');
+  $('accept').disabled=starting||!info||running();
+  $('go').disabled=$('accept').disabled||!$('accept').checked;
 }
 function show(){
   const on=running(),watch=job.state==='watch',found=watch&&job.note==='found',c=job.c;
@@ -29,11 +55,11 @@ function show(){
   $('status').className=job.state==='paused'?'warn':found?'found':'';
   $('sub').textContent=watch?message(job.note||'waiting'):job.state==='paused'?message(job.reason):
     txt('只翻月查日期。收到提醒后，请自己到官网选时间。|Só folheamos os meses. Ao receber um aviso, escolha o horário no site da PF.|Only months are browsed. When alerted, choose a time on the PF site.');
-  $('stats').textContent=on&&job.last?[job.key,hhmm(job.last)+' SP',job.count+'×',watch?'→ '+hhmm(job.next):''].join(' · '):'';
+  $('stats').textContent=on&&job.last?[job.key,hhmm(job.last)+' '+zoneLabel(c),job.count+'×',watch?'→ '+hhmm(job.next):''].join(' · '):'';
   $('matches').textContent=found?(job.dates||[]).join(' · '):'';
   $('delivery').textContent=[delivery?.desktop===false?message('desktopError'):'',
     delivery?.phone===false?message('phoneError'):''].filter(Boolean).join(' ');
-  $('task').textContent=on?[office(c),c.start+' — '+c.end,
+  $('task').textContent=on?[office(c),c.start+' — '+c.end+' · '+zoneLabel(c),
     txt('保持电脑开机，别关日历页。|Mantenha o computador ligado e o calendário aberto.|Leave your computer on and the calendar open.')].join('\n'):'';
   $('branch').textContent=info?office(info):txt('未连接日历|Sem calendário|No calendar');
   $('prior').hidden=!info?.change;
@@ -59,6 +85,7 @@ async function detect(){
   const answer=await send('inspect');
   if(id!==detecting||running())return;
   info=answer.info;
+  defaults();
   $('error').textContent=answer.error&&answer.error!=='calendar'?message(answer.error):'';
   show();
 }
@@ -95,21 +122,17 @@ async function init(){
   lang=data.lang||({zh:'zh',en:'en'}[navigator.language.split('-')[0]]||'pt');
   job=data.job||job;phone=data.phone;delivery=data.delivery;
   const session=await chrome.storage.session.get(['draft','topic']);
-  const prefs=session.draft||data.prefs;
+  prefs=data.prefs;draft=session.draft;
   topic=phone?.type==='ntfy'?phone.key:session.topic||newTopic();
   await chrome.storage.session.set({topic});
   $('type').value=phone?.type||'none';
   $('key').value=phone?.type==='bark'?phone.key:'';
   for(const n of [1,2,3,4,5,6,0]){
     const label=document.createElement('label'),box=document.createElement('input');
-    box.type='checkbox';box.value=n;box.checked=prefs?.days?.includes(n)??true;
+    box.type='checkbox';box.value=n;
     label.append(box,document.createElement('span'));$('days').append(label);
   }
-  $('start').value=prefs?.start>PF.today()?prefs.start:date(1);
-  $('end').value=prefs?.end>PF.today()?prefs.end:date(30);
-  $('awake').checked=prefs?.awake??true;
-  $('current').value=session.draft?.current||'';
-  for(const id of ['start','end','current'])$(id).min=date(1);
+  defaults();
   translate();if(!running())await detect();
 }
 $('lang').onchange=()=>{
@@ -119,9 +142,14 @@ $('lang').onchange=()=>{
 };
 $('config').oninput=e=>{
   $('accept').checked=false;$('error').textContent='';
+  if(e.target.id==='zone')dateLimits();
   if(e.target.id==='current' && PF.dateOK(e.target.value)&&$('end').value>=e.target.value)
     $('end').value=new Date(Date.parse(e.target.value)-86400000).toISOString().slice(0,10);
-  scope();chrome.storage.session.set({draft:read()});
+  scope();
+  if(info){
+    draft={...read(),doc:info.doc};
+    chrome.storage.session.set({draft});
+  }
 };
 $('accept').onchange=scope;
 $('refresh').onclick=detect;
@@ -132,11 +160,11 @@ $('config').onsubmit=async e=>{
   const c=read();
   if(!PF.validate(c)){$('error').textContent=message('invalid');return}
   starting=true;scope();
-  const result=await send('start',{lang,c,doc:info.doc,authorized:true});
+  const result=await send('start',{lang,c,doc:info.doc,detected:info,authorized:true});
   starting=false;
   $('accept').checked=false;
   if(result.error)$('error').textContent=message(result.error);
-  else{await chrome.storage.session.remove('draft');$('error').textContent=''}
+  else{draft=undefined;prefs=c;await chrome.storage.session.remove('draft');$('error').textContent=''}
   scope();
 };
 $('stop').onclick=()=>send('stop');

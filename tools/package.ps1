@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $inputFolder = Join-Path $root 'extension'
-$files = @('calendar.js','policy.js','manifest.json','icon16.png','icon48.png','icon128.png','messages.js','qr.js','THIRD_PARTY.txt','panel.js','panel.css','panel.html','worker.js')
+$files = @('calendar.js','policy.js','scope.js','manifest.json','icon16.png','icon48.png','icon128.png','messages.js','qr.js','THIRD_PARTY.txt','panel.js','panel.css','panel.html','worker.js')
 $actualFiles = @(Get-ChildItem -LiteralPath $inputFolder -Force | Select-Object -ExpandProperty Name)
 if (Compare-Object $actualFiles $files) {throw 'Check extension files before packaging'}
 $version = (Get-Content (Join-Path $inputFolder 'manifest.json') -Raw | ConvertFrom-Json).version

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "PF Fácil Alerts · 仅提醒",
-  "description": "Datas disponíveis para registro DOU em São Paulo. Apenas avisos. 非官方，仅提醒可选日期。",
-  "version": "0.1.3",
+  "description": "Avisos de datas disponíveis em calendários compatíveis da Agenda Web da PF no Brasil. 非官方 PF 助手，仅提醒可选日期。",
+  "version": "0.2.0",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",
@@ -35,6 +35,7 @@
         "https://servicos.pf.gov.br/agenda-web/*"
       ],
       "js": [
+        "scope.js",
         "policy.js",
         "calendar.js"
       ],

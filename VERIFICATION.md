@@ -1,78 +1,53 @@
-# Verification · 0.1.3 preview
+# Verification · 0.2.0 preview
 
-**Live use.** A user of the alerts-only edition reported that after receiving an alert, they manually booked an appointment on the PF portal for a date in the very near future. The report did not specify a build or notification channel. **Automatic booking has only been tested offline.**
+**Live feedback.** A user in São Paulo reported receiving an alert and then booking a much earlier date manually. The user did not identify the exact build or notification channel. This report predates the national preview. No live automatic booking, coverage of every office or delivery to an actual phone has been verified.
 
-For this public preview we checked both ZIPs against the distribution files and reran the Node tests and both offline Edge suites on 2026-12-26. Each ZIP has 15 files including the project license and a Chinese user guide. Version 0.1.3 clarifies optional mobile data sharing and updates the packaging. The monitoring and booking scripts are unchanged from 0.1.2. These checks used simulated data and did not test a live booking or actual phone delivery.
+**Tested on 2026-12-27.** Both release ZIPs were extracted and tested in isolated Edge profiles on Windows using Node 24.20.0, Playwright 1.62.1 and Edge 159.0.4402.78. The tests use simulated calendars, applications and responses. No login, reservation or submission took place on the live PF portal.
 
-## Alerts edition
+## Coverage
 
-Build with `./tools/package-alerts.ps1` and run `node tests/alerts-browser.cjs` using Edge and Playwright. The script uses the extracted distribution by default. Set `EXT_PATH` to test another extraction. The only scripted portal click is a month arrow. No booking controls, daily time lookup, hold or confirmation code are included. An unexpected form submit button in place of a month arrow causes a pause.
+| Check | Result |
+| --- | --- |
+| Node policy and worker tests | 18 passed. Includes strict date and time limits, midnight across four zones, operation and office binding, notification retries and task recovery. |
+| Alerts ZIP | 25 browser checks passed. Date changes triggered notifications. Only month arrows were clicked by the extension. No time requests, holds or submissions. |
+| Full ZIP | 42 browser checks passed. Alert, assisted selection, new booking and rescheduling were simulated. Each matching automatic case clicked confirm just once. Assisted mode left the last step to the user. |
+| Background check | With the panel closed and the calendar in a background tab, the alarm woke the worker and a second scan completed in about 60 seconds. The first wait was shortened for this check. The normal interval was verified as 900,000 ms. |
+| Archived calendar components | 10 additional checks passed offline with simulated services. See below. |
 
-The offline tests cover new and existing appointments, an office without a dropdown, navigation from the login route within one document, different services, challenge and access errors, malformed settings, availability changes and deduplication. A manual date click, reload or tab discard pauses monitoring. Scheduled rounds are accelerated. The manual click test verifies that the user's own click can still open the time list.
+The synthetic test calendar includes São Paulo, Rio de Janeiro, Manaus, Rio Branco and Fernando de Noronha. The additional office and service numbers are fictional. They test the interface contract and do not document real branch IDs, available services or availability at those locations.
 
-Separately, the archived Angular calendar with simulated services was exercised with the alert ZIP. On an empty first scan, the next scan turned the month forward and back, then detected a new date. The initial PAESTP date and a DELEMIG date after switching years were also detected. Only month requests were observed. No date was clicked and no time was queried, held or submitted.
+- Tested native selectors, PrimeNG-style dropdowns, missing labels and single-office pages without selectors. The user can correct a suggested time zone. Slot times are read as displayed.
+- A changed unit, service or visible selection invalidated the task. The tests include two offices sharing an abbreviation and a changed service on the second month check. Mismatches before time selection caused zero holds.
+- Conflicting time labels, a different date or office, a false service label elsewhere in the dialog or a mismatched service on the review page prevented confirmation. A temporary hold was possible by that point.
+- Tests covered challenge and access errors, missing dates and times, changing availability, duplicate notifications, page reloads, discarded tabs, session loss and ambiguous submission results. The latter stayed locked. Notification service responses were simulated.
+- The test environment and the distributed ZIPs contain no authenticated screenshots or private account data. The PNGs are examples from simulated extension sessions.
 
-The 0.1.2 ZIP and a separate copy with pre-granted notification origins were tested with local ntfy and Bark responses. Across 20 simulated POST requests the checks covered refusal, successful pairing, retry, deduplication and pause notices. The QR code was read back from the extension canvas in three languages. Native permission prompts, real device delivery and the authenticated production portal were not tested.
+## Reproduce the public suites
 
-## Full edition
+With Node, PowerShell 7 and Microsoft Edge installed, run these commands in PowerShell from the project root.
 
-Checked on Windows on 2026-12-26 with Node 24.20.0, Playwright 1.62.1 and headless Edge 159.0.4402.55. The unpacked build from the distribution ZIP passed. Its 13 extension files were compared with the extension folder using SHA-256. The default target is the Portuguese DOU appointment flow in São Paulo. The interface is independent of the official website and is available in Portuguese, Chinese and English.
-
-## Reproduce
-
-Run from the project root. Node is needed for development tests only.
-
-```sh
-node --test tests/policy.test.cjs tests/delivery.test.cjs
+```powershell
 npm install --no-save --package-lock=false playwright@1.62.1
+node --test tests/policy.test.cjs tests/delivery.test.cjs
+./tools/package.ps1
+./tools/package-alerts.ps1
+Expand-Archive -LiteralPath dist/PF-Facil-0.2.0.zip -DestinationPath dist/test-full-0.2.0 -Force
+$env:EXT_PATH = (Resolve-Path dist/test-full-0.2.0).Path
 node tests/browser.cjs
+$env:PF_ALARM_TEST = '1'
+node tests/browser.cjs
+Remove-Item Env:PF_ALARM_TEST
+$env:EXT_PATH = (Resolve-Path dist/PF-Facil-Alerts-0.2.0).Path
+node tests/alerts-browser.cjs
+Remove-Item Env:EXT_PATH
 ```
 
-The browser test expects Edge on the development machine. It uses a fresh temporary profile, blocks external host resolution, intercepts HTTP(S) requests and supplies a synthetic calendar and synthetic responses at the matching origin. It exercises the actual extension worker, panel, content script, storage, browser messaging and DOM actions. It never enters a real account. To exercise the packaged version, set the EXT_PATH environment variable to its extracted directory. No screenshots or personal records are required.
+Each ZIP contains 16 files, including the license, third-party notices and a Chinese guide. The alerts package includes the shared scope helpers and QR library, with its own policy, calendar, panel and worker. Its build checks reject booking controls and code paths.
 
-Run `tools/package.ps1` in PowerShell 7 to create the extension ZIP and checksum. Assets are checked in. To regenerate them optionally install sharp 0.35.5 and qrcode-terminal 0.12.0 as development dependencies, then run `node tools/assets.cjs`.
+## Additional offline check
 
-## Results
+A separate local harness exercised archived Angular 7.2.12 calendar, time selection, confirmation and email components with synthetic inputs and local responses. Four alerts cases found the target and invoked the desktop notification API without querying a time. Four matching full-edition cases each produced one simulated hold and one simulated confirmation. A wrong office prevented a hold, and a wrong service name at review prevented submission after a possible hold. The archived site code and harness are not distributed.
 
-All five Node policy tests passed, including year boundaries, impossible dates, weekday and time restrictions, branch and route matching and exclusion of URL query parameters.
+The email dialog is only a review step. Verify the appointment and receipt on the PF website. A simulation cannot establish compatibility with every live calendar, anti-bot prompt, operating system sleep state or phone notification setting.
 
-Eight worker tests passed using an in-memory browser API harness. They cover notification failures, deduplication, late acknowledgements, uncertain submission locks, alarm restoration and changes to the watched tab ID.
-
-Forced tab discard in Edge reproduced a defect in 0.1.1. The browser replaced the tab ID and sent the discard event for the new ID. The original job still showed monitoring immediately afterward. Version 0.1.2 listens for replacement of the authorized tab. A repeat test observed a paused job and a cleared alarm. Simulating a freeze in headless Edge did not set the browser's frozen flag, so actual tab freezing remains unverified.
-
-Regression check: 0.1.0 passed its original fixture but stopped at a possible hold when the office name was moved from the map-marker caption onto the separate line used by the November frontend. That historical layout is now in the synthetic fixture. Version 0.1.1 reads that specific line and separately checks the office card before requesting a hold. A successful test records only the simulated website action.
-
-| Edge simulation | Observed outcome |
-| --- | --- |
-| Challenge, different service, HTTP 403 | Start unavailable in each case |
-| Manual interaction between checks | No further calendar click |
-| Alerts only | No date, hold or submit clicks |
-| Assisted rescheduling | One time selection, zero submissions and manual review |
-| Auto rescheduling at DELEMIG | One time selection and one confirmation click |
-| Auto new booking at PAESTP | One time selection and one confirmation click |
-| Single preselected PAESTP office, no dropdown | One time selection and one confirmation click |
-| Conflicting rescheduling button, wrong office card or hidden checked radio | Paused before selecting a time, zero holds and submissions |
-| Day disappears during the site's second month check | No hold or confirmation, monitoring continues |
-| Empty office line with matching name elsewhere in dialog | Confirmation blocked |
-| Wrong date, office or service on review | Possible hold flagged, zero submissions in each case |
-| Error after sending | One submission, uncertain result locked |
-| No date or no matching time | No hold. A second round refreshed the month |
-| Page reload after sending | Uncertain result locked |
-| Session storage lost during monitoring or after sending | Paused or locked respectively |
-| Mock notifications | Both provider payloads accepted by stubs. Bad topic, provider refusal and offline cases rejected |
-
-The 0.1.2 alarm smoke test ran with the popup closed and a synthetic calendar. It verified that the configured interval was 900,000 ms, shortened the first due time to 15 seconds and left the browser alarm untouched. The next scan completed after about 61 seconds. Stopping removed the alarm. Run `node tests/browser.cjs` with the environment variable `PF_ALARM_TEST=1` to repeat the smoke test.
-
-Two separate 0.1.1 runs used the unmodified clock and default schedule. The first check found no slots. The popup was closed, a blank tab was opened and subsequent checks started after 900,034 and 959,866 ms. Both runs selected one simulated slot, submitted once and stopped. The calendar still reported visible in headless Edge. The 0.1.2 worker change adds a listener for tab replacement. The full interval was measured on 0.1.1 only.
-
-## Additional offline checks
-
-A separate local harness rendered the archived November 28 Angular 7.2.12 calendar, time selection, confirmation and email components in Edge. It supplied synthetic application state, local services, Portuguese labels, basic styles and an animation adapter. The offline widget failure left the calendar blocked. Test sessions then simulated the post-login state. With the 0.1.2 ZIP, both office layouts reached the email step once for a matching slot, and an office mismatch prevented startup. Stopping while waiting for time options prevented a hold. Stopping after the simulated submission left the result locked for verification. The captured scripts and harness are not distributed with the extension.
-
-Two local notification tests intercepted worker requests and forwarded the bodies to a loopback HTTP receiver. The original build exercised pairing through a panel message. A test copy with pre-granted host permissions exercised the panel button. Across 28 core requests, both providers passed refusal, conditional retry, deduplication and status tests. The QR payload matched the generated topic in all three interface languages. Native permission prompts and real devices remain unverified.
-
-## Boundaries
-
-No production bundle is included. Live access during earlier development stopped at the official human verification screen. The development tests used no real applicant, date selection, hold or submission. Session loss was simulated by clearing extension session storage. These tests did not verify physical phone alerts, full browser restarts, OS sleep, multi-hour reliability or live portal compatibility.
-
-A transition to the email dialog is recorded as a review step. It is not proof of a confirmed appointment. No unattended retry is issued after a possible reservation or submission. Verify the actual receipt and appointment directly with PF. For live acceptance use alert-only mode first and compare the selected office, service, displayed month and candidate dates with the portal. Only use assisted or automatic mode for an intended real appointment under applicable service rules.
+[Earlier test history for 0.1.3](https://github.com/noralusa5-blip/pf-facil/blob/0f53e0ac631e103ac1746f64d426696e30745712/VERIFICATION.md)

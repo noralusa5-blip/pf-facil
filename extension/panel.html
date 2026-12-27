@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <title>PF Fácil</title>
 <link rel="stylesheet" href="panel.css">
-<header><img src="icon48.png" width="32" height="32" alt=""><b>PF Fácil</b><small>SP · DOU</small>
+<header><img src="icon48.png" width="32" height="32" alt=""><b>PF Fácil</b><small>Agenda Brasil</small>
 <select id="lang" aria-label="Idioma"><option value="zh">中文</option><option value="pt">PT</option><option value="en">EN</option></select></header>
 <main>
 <section id="status" aria-live="polite">
@@ -13,13 +13,28 @@
 <div id="task" hidden></div>
 <form id="config">
   <div class="row"><b id="branch"></b><button type="button" id="refresh" data-t="重新识别|Detectar|Detect"></button></div>
-  <p id="guide" data-t="在葡语版官网进入 DOU 日历，选择圣保罗网点后再打开插件。|Abra o calendário DOU em português e escolha uma unidade de São Paulo.|Open the Portuguese DOU calendar and select a São Paulo office."></p>
+  <p id="guide" data-t="打开葡语版 PF 官网，选好业务和网点。看到日历后，点「重新识别」。|Escolha o serviço e a unidade no site da PF em português. Quando o calendário aparecer, clique em Detectar.|Select a service and office on the PF site in Portuguese. When the calendar appears, click Detect."></p>
+  <label class="zoneLine"><span data-t="网点时区|Fuso da unidade|Office time zone"></span>
+    <select id="zone" required>
+      <option value="America/Noronha">UTC−02 · Fernando de Noronha</option>
+      <option value="America/Sao_Paulo" selected>UTC−03 · Brasília</option>
+      <option value="America/Manaus">UTC−04 · Manaus</option>
+      <option value="America/Rio_Branco">UTC−05 · Rio Branco</option>
+    </select>
+  </label>
   <label id="prior" hidden><span data-t="现有预约日期 · 只改到更早日期|Data atual · só antecipar|Existing date · earlier only"></span><input id="current" type="date"></label>
   <div class="pair"><label><span data-t="最早日期|A partir de|Earliest"></span><input id="start" type="date" required></label><label><span data-t="最晚日期|Até|Latest"></span><input id="end" type="date" required></label></div>
   <div id="days"></div>
   <div class="pair" id="times" hidden><label><span data-t="开始时间|Das|From"></span><input type="time" id="min" required></label><label><span data-t="结束时间|Até|Until"></span><input type="time" id="max" required></label></div>
+  <p id="timeHelp" hidden data-t="照官网显示的时段填写，不换算时差。|Use os horários exibidos pela PF, sem conversão.|Use times as shown by PF, without converting."></p>
   <div class="modes"><label><input name="mode" type="radio" value="alert" checked><span data-t="仅提醒|Avisar|Alert"></span></label><label><input name="mode" type="radio" value="assist"><span data-t="辅助选时|Assistir|Assist"></span></label><label><input name="mode" type="radio" value="auto"><span data-t="自动约号|Automático|Auto-book"></span></label></div>
   <p id="explain"></p>
+  <div id="names" hidden>
+    <p data-t="请从 PF 申请页面复制下列全称，勿填姓名或申请号。不确定就选「仅提醒」。|Copie os nomes exatos do requerimento da PF, sem dados pessoais ou protocolo. Na dúvida, use Avisar.|Copy the exact labels from your PF application. Do not enter your name or application number. If unsure, choose Alert."></p>
+    <label hidden><span data-t="网点全称|Nome da unidade|Full office name"></span><input id="officeName" type="text" autocomplete="off" spellcheck="false" disabled></label>
+    <label hidden><span data-t="业务全称|Nome do serviço|Full service name"></span><input id="serviceName" type="text" autocomplete="off" spellcheck="false" disabled></label>
+    <p id="nameHint" role="alert" hidden data-t="请核对名称，只填官网全称。|Confira os nomes. Use apenas os nomes oficiais.|Check the text. Use the full official names."></p>
+  </div>
   <label class="check"><input id="awake" type="checkbox" checked><span data-t="监控时阻止自动睡眠，屏幕可关闭|Evitar suspensão por inatividade|Prevent idle sleep while watching"></span></label>
 </form>
 <details id="phoneBox"><summary data-t="手机提醒 · 可选|Avisos no celular · opcional|Phone alerts · optional"></summary>
@@ -33,9 +48,9 @@
 </details>
 <label class="check" id="acceptLine"><input id="accept" type="checkbox"><span id="scope"></span></label>
 <label class="check" id="unlockLine" hidden><input type="checkbox" id="verified"><span data-t="我已在官网核对最终预约和占位状态|Verifiquei a situação da reserva na PF|I checked my reservation on PF"></span></label>
-<footer><p id="error" role="alert"></p><button id="go" type="submit" form="config"></button>
+<footer><p id="error" role="alert"></p><button id="go" type="submit" form="config" disabled></button>
 <button id="stop" hidden data-t="停止监控|Parar|Stop"></button><button id="unlock" hidden data-t="解除锁定|Desbloquear|Unlock"></button>
 <small data-t="非官方 · 每 15 分钟检查 · 保持浏览器和日历打开|Não oficial · 15 min · Mantenha a aba aberta|Unofficial · 15 min · Keep the calendar open"></small></footer>
 </main>
-<script src="policy.js"></script><script src="messages.js"></script><script src="qr.js"></script><script src="panel.js"></script>
+<script src="scope.js"></script><script src="policy.js"></script><script src="messages.js"></script><script src="qr.js"></script><script src="panel.js"></script>
 </html>

@@ -25,7 +25,15 @@
   <p id="task" hidden></p>
   <form id="config">
     <div class="row"><b id="branch"></b><button type="button" id="refresh" data-t="重新识别|Detectar|Detect"></button></div>
-    <p id="guide" data-t="打开葡语版 PF 官网，选好圣保罗网点。看到 DOU 日历后，点「重新识别」。|Abra o calendário DOU em português, escolha a unidade de São Paulo e clique em Detectar.|Open the Portuguese DOU calendar, choose a São Paulo office and click Detect."></p>
+    <p id="guide" data-t="打开葡语版 PF 官网，选好业务和网点。看到日历后，点「重新识别」。|Escolha o serviço e a unidade no site da PF em português. Quando o calendário aparecer, clique em Detectar.|Select a service and office on the PF site in Portuguese. When the calendar appears, click Detect."></p>
+    <label class="zoneLine"><span data-t="网点时区|Fuso da unidade|Office time zone"></span>
+      <select id="zone" required>
+        <option value="America/Noronha">UTC−02 · Fernando de Noronha</option>
+        <option value="America/Sao_Paulo" selected>UTC−03 · Brasília</option>
+        <option value="America/Manaus">UTC−04 · Manaus</option>
+        <option value="America/Rio_Branco">UTC−05 · Rio Branco</option>
+      </select>
+    </label>
     <label id="prior" hidden>
       <span data-t="原预约日期 · 只提醒更早的日期|Data atual · avisar só sobre datas anteriores|Current appointment · earlier dates only"></span>
       <input id="current" type="date">
@@ -58,9 +66,10 @@
     <p id="error" role="alert"></p>
     <button type="submit" form="config" id="go" disabled data-t="开始监控|Iniciar|Start watching"></button>
     <button id="stop" hidden data-t="停止监控|Parar|Stop watching"></button>
-    <small data-t="非官方 · SP · DOU · 约每 15 分钟检查一次|Não oficial · SP · DOU · A cada 15 min aprox.|Unofficial · SP · DOU · About every 15 min"></small>
+    <small data-t="非官方 · 约每 15 分钟检查一次|Não oficial · A cada 15 min aprox.|Unofficial · About every 15 min"></small>
   </footer>
 </main>
+<script src="scope.js"></script>
 <script src="policy.js"></script>
 <script src="messages.js"></script>
 <script src="qr.js"></script>

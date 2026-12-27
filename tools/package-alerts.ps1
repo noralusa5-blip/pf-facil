@@ -1,4 +1,4 @@
-# Build the independent notification-only extension. The only shared JS is the QR library.
+# Build the independent notification-only extension. Only identity checks and the QR library are shared with the full edition.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $root 'alerts'
@@ -13,7 +13,7 @@ $name = 'PF-Facil-Alerts-' + $manifest.version
 $unpacked = Join-Path $dist $name
 $zip = Join-Path $dist "$name.zip"
 $paths = @($files | ForEach-Object { Join-Path $source $_ })
-$paths += @('extension/qr.js','extension/THIRD_PARTY.txt','LICENSE') | ForEach-Object { Join-Path $root $_ }
+$paths += @('extension/scope.js','extension/qr.js','extension/THIRD_PARTY.txt','LICENSE') | ForEach-Object { Join-Path $root $_ }
 $expected = @($paths | ForEach-Object { Split-Path -Leaf $_ })
 if (Test-Path -LiteralPath $unpacked) {
     $dir = Get-Item -LiteralPath $unpacked -Force
@@ -23,8 +23,8 @@ if (Test-Path -LiteralPath $unpacked) {
 }
 $calendar = Get-Content -LiteralPath (Join-Path $source 'calendar.js') -Raw
 if (([regex]::Matches($calendar, '\.click\(')).Count -ne 1 -or !$calendar.Contains('arrow.click();')) {throw 'Review calendar interactions before packaging'}
-foreach ($script in @('worker.js','panel.html','panel.js','calendar.js','policy.js')){
-    $body = Get-Content -LiteralPath (Join-Path $source $script) -Raw
+foreach ($script in ($paths | Where-Object { $_ -match '\.(js|html)$' -and $_ -notmatch 'qr\.js$' })){
+    $body = Get-Content -LiteralPath $script -Raw
     if ($body -match 'horarios-dia|async function (book|permit)\(|validSlot\(|name="mode"|\.submit\(|requestSubmit\(') {throw "Unexpected scheduling functionality in $script"}
 }
 Compress-Archive -LiteralPath $paths -DestinationPath $zip -Force

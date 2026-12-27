@@ -23,8 +23,14 @@ button,summary,select,input[type=checkbox]{cursor:pointer}
 button{border:0;background:none;color:var(--green);font-weight:650;padding:4px 0}
 button:disabled{opacity:.55;cursor:default}
 #open{white-space:nowrap}
+#branch,#task{min-width:0;overflow-wrap:anywhere}
+#branch{font-size:13px}
+#refresh{flex:none}
 input:not([type=checkbox]),select{display:block;width:100%;min-width:0;background:white;padding:5px 7px;border:1px solid #bdcfc9;border-radius:8px}
 #lang{width:auto;padding:3px 5px;font-size:13px}
+.zoneLine{display:flex;align-items:center;gap:8px;margin-block:6px;color:var(--muted);font-size:12px}
+.zoneLine span{white-space:nowrap}
+#zone{flex:1;min-width:0;color:var(--ink);font-size:12.5px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pair,#prior,#days,.check,details{margin:8px 0}
 .pair label,#prior{display:block;min-width:0;font-size:12px;color:var(--muted)}

@@ -41,6 +41,7 @@ async function sandbox({phone='ntfy',hasAlarm=false}={}){
       const ok=await response.mobile();
       return {ok,json:async()=>url.endsWith('/push')?{code:200}:{id:'stub'}};
     }});
+  vm.runInContext(source('scope.js'),ctx);
   vm.runInContext(source('policy.js')+'\nPF.eligible=()=>true;',ctx);
   vm.runInContext(source('messages.js'),ctx);
   vm.runInContext(source('worker.js'),ctx);
