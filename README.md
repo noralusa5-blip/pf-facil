@@ -1,59 +1,74 @@
-# PF Fácil · Agenda Brasil
+# PF Fácil · 巴西 PF 预约提醒 / Brazil PF appointment alerts
 
-**[Baixar só avisos · 下载仅提醒版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.2.0/PF-Facil-Alerts-0.2.0.zip)**　·　**[Baixar versão completa · 下载完整版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.2.0/PF-Facil-0.2.0.zip)**
+[中文](#中文) · [English](#english) · [版本说明 / Release notes](https://github.com/noralusa5-blip/pf-facil/releases/tag/v0.2.0)
 
-[仅提醒版图文说明](docs/仅提醒版使用说明.md) · [完整版使用说明](使用说明.md) · [Notas da versão · 更新说明](https://github.com/noralusa5-blip/pf-facil/releases/tag/v0.2.0) · [Testes · 测试记录](VERIFICATION.md)
+想把巴西联邦警察（PF）的预约往前挪？选好能去的日期，PF Fácil 会在有号时提醒你。第一次预约也能用。
 
-Extensão independente para Chrome e Edge no computador. Acompanha o calendário da Polícia Federal e avisa quando aparece uma data do seu interesse. A prévia **0.2.0** reconhece a unidade e o serviço selecionados na Agenda Web em português, sem lista fixa de cidades. Páginas com outro formato podem não funcionar.
+Looking for an earlier appointment with Brazil’s Federal Police (PF)? Choose the dates that work for you and get an alert when one opens up. You can also use PF Fácil for a first appointment.
 
-电脑上的 Chrome 或 Edge 插件，帮你盯巴西联邦警察（PF）的预约日历。**0.2.0 全国适配预览版**支持巴西各地使用同一套葡语 Agenda Web 日历的网点和业务。你在官网选好一个网点，它就盯这个网点。一次只开一个版本。
-
-| Edição · 版本 | Como funciona · 怎么选 |
+| 下载 / Download · 0.2.0 | 怎么选 / Which edition? |
 | --- | --- |
-| [Só avisos · 仅提醒版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.2.0/PF-Facil-Alerts-0.2.0.zip) | **Recomendada.** Só avisa sobre datas. Você escolhe o horário e confirma. **第一次用推荐这个。** 只翻月查日期，不选时间、不占号、不提交。 |
-| [Completa · 完整版](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.2.0/PF-Facil-0.2.0.zip) | Inclui seleção assistida e confirmação automática opcional. Pode substituir uma reserva atual. 可辅助选时，也可授权自动确认一次。改约可能替换原预约。 |
+| **[仅提醒版 / Alerts only](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.2.0/PF-Facil-Alerts-0.2.0.zip)** | **推荐。** 插件只查日期，你自己选时间、确认预约。<br>**Recommended.** Get an alert, then choose a time and confirm on the PF website yourself. |
+| **[完整版 / Full edition](https://github.com/noralusa5-blip/pf-facil/releases/download/v0.2.0/PF-Facil-0.2.0.zip)** | 可辅助选时，也可授权自动确认一次。<br>Includes assisted time selection and optional, one-time automatic confirmation. |
 
-**Uso real.** Em São Paulo, um usuário relatou que recebeu um aviso e conseguiu agendar manualmente uma vaga para uma data bem próxima. A ampliação para outras regiões e a confirmação automática foram testadas em simulações locais. Não verificamos todas as unidades nem a entrega em celulares reais.
+## 中文
 
-**实测情况**　圣保罗已有用户收到提醒后，自己在官网约到了很早的号。这是此前的使用反馈。新版在其他地区的识别和全自动预约都只做过离线模拟，尚未逐个网点实测。手机推送请先自行测试。
+这是非官方开源插件，适用于电脑上的 Chrome 和 Edge。0.2.0 预览版可以识别巴西各地使用同一套葡语 PF Agenda Web 日历的网点和业务。一次监控一个网点的一项业务，页面布局不同可能无法识别。
 
-## Instalação e uso
+**实测情况**　圣保罗已有用户收到提醒后，自己在官网约到了更早的号。其他地区的兼容性和全自动预约只做过离线模拟测试。
 
-1. Baixe um dos dois ZIPs acima e extraia os arquivos. Mantenha a pasta. Se já usa uma versão anterior, pare a tarefa, confira eventuais reservas pendentes e desative a versão antiga.
-2. Abra `chrome://extensions` ou `edge://extensions`, ative o modo de desenvolvedor e carregue a pasta que contém `manifest.json`.
-3. Entre na [Agenda Web da PF](https://servicos.pf.gov.br/agenda-web/acessar) ou pelo link do seu requerimento. Faça login e conclua a verificação. Escolha o serviço e a unidade. Deixe o calendário aberto em português, sem selecionar uma data.
-4. Abra a extensão, confira a unidade, o serviço, a operação e o fuso da unidade. Se a página não mostrar os nomes, a extensão exibirá os códigos. Ajuste o fuso sugerido se necessário. Informe as datas e os dias da semana. Para reagendar, preencha a data da reserva atual e escolha um período anterior a ela.
-5. Confirme os dados e clique em **Iniciar**. Mantenha a aba aberta e o computador acordado. A verificação ocorre aproximadamente a cada 15 minutos. Em períodos longos, os meses são consultados aos poucos. Para trocar de unidade ou serviço, pare a tarefa, faça a seleção no site e clique em **Detectar**.
+### 第一次怎么用
 
-Ao receber um aviso, consulte o calendário imediatamente. A disponibilidade pode mudar. Se aparecer uma verificação ou um pedido de login, conclua essa etapa no site. A extensão não resolve desafios de segurança.
+1. 选上面一个 ZIP 下载、解压，保留解压后的文件夹。升级前先停止旧任务，核对预约状态，再停用旧版。一次只开一个版本。
+2. 打开 `chrome://extensions` 或 `edge://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」，选择含有 `manifest.json` 的文件夹。
+3. 进入 [PF 预约官网](https://servicos.pf.gov.br/agenda-web/acessar) 或自己的申请入口，登录并完成验证。选好业务和网点，看到葡语日历就停，先别点日期。
+4. 打开插件，右上角可选中文。核对网点、业务、预约类型和网点时区。官网没显示名称时，插件会显示编号。选好日期范围和星期，勾选核对框，点「开始监控」。
+5. 保持电脑唤醒，别关浏览器和日历页。插件会立即检查，之后约每 15 分钟检查一次，跨月会轮流看。收到提醒后及时回官网选时间，号源随时可能变化。
 
-### Versão completa
+**改约后想继续找更早的号？** 假设原来约在 1 月 15 日，后来改到了 1 月 10 日。先在官网确认新预约，再回到改约日历，把「原预约日期」或「现有预约日期」填成 1 月 10 日。插件会把最晚日期限制在 1 月 9 日或更早。核对后重新勾选并启动。插件不会自行连续改约。
 
-- **Avisar** mostra possíveis datas. Você escolhe e confirma no site.
-- **Assistir** escolhe um horário e deixa a confirmação para você. Selecionar um horário pode reservar a vaga temporariamente.
-- **Automático** é experimental. Você autoriza uma única confirmação. O reagendamento pode substituir a reserva atual.
+**完整版注意事项**　「辅助选时」可能临时占号，最后由你确认。「自动约号」是实验功能，每次授权最多自动确认一次，改约可能替换原预约。时段照官网显示填写。如果需要补填网点或业务名称，请复制官网葡语全称，不确定就选「仅提醒」。确认页信息不符时插件会停下，此时可能已经临时占号。请先核对官网记录和凭证，再解除锁定。
 
-Use os horários como aparecem no site, sem convertê-los. Se o calendário não mostrar a unidade ou o serviço por extenso, os modos Assistir e Automático podem pedir os nomes exatos em português. Não informe dados pessoais. Se tiver dúvida, use Avisar. Em algumas páginas o nome do serviço só aparece na confirmação. Se houver divergência, a extensão para e pode haver uma reserva temporária. Confira a situação e o comprovante na PF antes de tentar de novo. Chegar à etapa de e-mail não comprova o agendamento.
+[仅提醒版图文说明](docs/仅提醒版使用说明.md) · [完整版使用说明](使用说明.md) · [测试记录](VERIFICATION.md)
 
-## 简单上手
+### 隐私与手机提醒
 
-1. 解压 ZIP，打开 `edge://extensions` 或 `chrome://extensions`，开启「开发者模式」，加载含有 `manifest.json` 的文件夹。升级前先停止并停用旧插件。
-2. 自己登录 PF 官网，完成验证，选好业务和网点。看到葡语日历就停。打开插件，核对网点、业务、时区和预约类型。没有名称时会显示编号。
-3. 选好日期和星期，改约时再填原预约日期。勾选核对框，点「开始监控」。电脑别休眠，浏览器和日历页别关。约每 15 分钟查一次。
-4. 收到提醒后及时回官网选时间。换网点或业务时，先停止原任务，再去官网切换，回来点「重新识别」。
+插件在浏览器里运行，设置、网点和业务信息、日期及任务状态保存在当前浏览器。电脑通知可能显示网点编号和日期。请勿在插件里填写姓名、证件号、密码或申请号。
 
-完整版的时段照官网显示填写。需要补充名称时，填官网上的葡语全称，不确定就用「仅提醒」。有些业务到最后才显示名称，核对不符时会暂停，此时可能已临时占号。请以官网记录和凭证为准。
+手机提醒可选，请先测试手机能否收到。测试或推送时，ntfy 会收到频道名，Bark 会收到设备密钥，取决于你选择的服务。手机消息不含具体预约日期或申请资料。Bark 密钥在浏览器中未另行加密。知道公开频道名的人可以收发消息，请勿分享频道名、二维码、密钥或带参数的官网链接。
 
-## Privacidade · 隐私
+## English
 
-A extensão roda no navegador, sem servidor próprio. Usa a página aberta e os identificadores das consultas do calendário. Não pede senha, data de nascimento ou protocolo. As preferências, os identificadores, os nomes da unidade e do serviço, as datas, o estado da tarefa e as configurações de aviso ficam no perfil do navegador. Os avisos no computador podem mostrar o código da unidade e datas. Não armazena a URL da sessão.
+PF Fácil is an independent, open-source extension for Chrome and Edge on desktop. Version 0.2.0 works with compatible PF Agenda Web calendars across Brazil. It follows one office and service at a time. The PF calendar must be in Portuguese. Other page layouts may not work.
 
-Para receber avisos no celular, use ntfy ou Bark e teste o recebimento. A chave do Bark é salva localmente sem criptografia adicional. Ao testar ou enviar avisos, o ntfy.sh recebe o tópico ou a api.day.app recebe a chave do aparelho. A mensagem contém o tipo de aviso e um link fixo para a PF, sem datas ou documentos. Qualquer pessoa que conheça um tópico público pode ler e publicar nele. Ao remover a configuração, cancele também a assinatura no celular.
+**What has been tested?** A user in São Paulo reported booking a much earlier appointment manually after receiving an alert. Support for other regions and automatic booking have only been tested in offline simulations.
 
-手机推送可选。配置保存在浏览器内，发送时 ntfy 会收到频道名，Bark 会收到设备密钥。不要在公开反馈中贴出申请资料、二维码、频道名、推送密钥或带参数的官网网址。
+### Get started
 
-## Development
+1. Download one ZIP above, extract it and keep the folder. If you are upgrading, stop the old task, check any pending reservation and disable the old extension. Use one edition at a time.
+2. Open `chrome://extensions` or `edge://extensions`. Turn on **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
+3. Open the [PF appointment portal](https://servicos.pf.gov.br/agenda-web/acessar) or follow the link in your application. Sign in and complete verification yourself. Select the service and office, then leave the calendar open without choosing a date.
+4. Open the extension and choose **EN** at the top right. Check the office, service, booking type and office time zone. If the calendar omits a name, the extension shows its numeric ID. Choose your date range and weekdays, tick the box and click **Start watching**.
+5. Keep the calendar tab open and your computer awake. The extension checks immediately and then about every 15 minutes. For longer date ranges, it checks different months in turn. When an alert arrives, check the portal promptly. Available times can change.
 
-Load `extension/` directly for the full edition or build it with `./tools/package.ps1`. For alerts, run `./tools/package-alerts.ps1` in PowerShell 7 and load `dist/PF-Facil-Alerts-0.2.0/`. The editions share the calendar identity helpers and QR library. The alerts package has no time lookup, hold or submission path. See [verification](VERIFICATION.md) for offline reproduction.
+**Want to move your appointment up again?** If you move from January 15 to January 10, verify your new booking on the PF website. Return to the rescheduling calendar, enter January 10 as your current appointment date and check the date range. The latest date will be January 9 or earlier. Tick the box again and restart monitoring. Each automatic booking requires fresh approval.
 
-Independent project. No affiliation with the Brazilian government. Code is distributed under the [MIT license](LICENSE). See [third-party notices](extension/THIRD_PARTY.txt) for the QR library. No government bundles or authenticated screenshots are distributed.
+### Full edition
+
+- **Alert** checks for dates only. You choose a time and confirm on the portal.
+- **Assist** selects a time, which may temporarily hold a slot. You make the final decision.
+- **Auto-book** is experimental. It can confirm once per authorization and may replace your current appointment.
+
+Enter times as shown on the PF website. If prompted, copy the exact Portuguese office and service names from your application. If you are unsure, use **Alert**. A mismatch on the final screen stops confirmation, but a temporary hold may already exist. Check the official record and receipt before unlocking or trying again. Reaching the email step alone does not prove a booking succeeded.
+
+### Privacy and phone alerts
+
+The extension runs in your browser. Settings, office and service details, dates and task status stay in your browser profile. Desktop alerts may show office IDs and dates. Never enter names, passwords, identity documents or application numbers into the extension.
+
+Phone alerts are optional. Test delivery on your device first. When you test or send a notification, ntfy receives your topic name or Bark receives your device key. The message omits appointment dates and application details. The browser stores the Bark key without additional encryption by the extension. Anyone who knows a public ntfy topic can read and post messages. Keep topic names, QR codes, keys and personal portal links private.
+
+### Development and license
+
+Load `extension/` directly for the full edition or build it with `./tools/package.ps1`. For the alerts edition, run `./tools/package-alerts.ps1` in PowerShell 7 and load `dist/PF-Facil-Alerts-0.2.0/`. The editions share calendar identity checks and the QR library. The alerts package has no time lookup, hold or submission path. See [test results and reproduction steps](VERIFICATION.md).
+
+PF Fácil is independent of the Brazilian government. The code is available under the [MIT license](LICENSE). See [third-party notices](extension/THIRD_PARTY.txt) for the QR library. No government software bundles or authenticated screenshots are distributed.
